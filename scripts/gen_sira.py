@@ -159,15 +159,25 @@ def main():
         nid += 1
         items.append({'id': nid, 'title': title.split('/')[-1], 'book': 'سيرة ابن هشام', 'vol': 'المجلد الأول', 'paras': paras})
 
-    # ٢) البداية والنهاية — أبواب مختارة
+    # ٢) البداية والنهاية — أبواب مختارة بمطابقة العنوان بالضبط (لا بالبحث)
+    wanted = [name for _, name in BIDAYA]
+    index = {}
+    try:
+        for t in allpages('البداية والنهاية/'):
+            if t.count('/') != 2:
+                continue
+            suffix = t.split('/')[-1].strip()
+            index.setdefault(suffix, t)
+    except Exception as e:
+        print('bidaya index failed:', e)
+
     for vol, name in BIDAYA:
-        target = None
-        for cand in search('البداية والنهاية ' + name):
-            if cand.startswith('البداية والنهاية/') and cand.count('/') == 2:
-                target = cand
-                break
+        target = index.get(name)
         if not target:
-            print('skip (not found):', name)
+            cands = [t for suf, t in index.items() if suf.startswith(name)]
+            target = cands[0] if len(cands) == 1 else None
+        if not target:
+            print('skip (not found exactly):', name)
             continue
         body = wikitext(target)
         if not body:
@@ -177,6 +187,16 @@ def main():
             continue
         nid += 1
         items.append({'id': nid, 'title': target.split('/')[-1], 'book': 'البداية والنهاية', 'vol': target.split('/')[1], 'paras': paras})
+
+    seen = set()
+    uniq = []
+    for it in items:
+        key = (it['book'], it['title'])
+        if key in seen:
+            continue
+        seen.add(key)
+        uniq.append(it)
+    items = uniq
 
     payload = {
         'books': [
