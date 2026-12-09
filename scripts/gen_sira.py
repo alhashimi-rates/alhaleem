@@ -1,0 +1,182 @@
+"""توليد ملف السيرة والصحابة والغزوات من مصادر في الملكية العامة.
+
+المصادر (ويكي مصدر العربي، مؤلفات في الملكية العامة):
+  - «سيرة ابن هشام» لابن هشام (ت ٢١٣هـ) — المجلد الأول المتاح على ويكي مصدر.
+  - «البداية والنهاية» لابن كثير (ت ٧٧٤هـ) — أبواب مختارة: الخلفاء الراشدون
+    وأشهر الصحابة والغزوات.
+
+النص يُنقل كما هو بعد إزالة ترميز الويكي فقط. كل فقرة يذكر فيها المصدر نفسه
+ضعفًا أو إسرائيلية أو نكارة تُعلَّم بـ w=1 ليظهر عليها تنبيه في التطبيق.
+
+المخرج: sira.json
+{"books": [{"id", "title", "note", "items": [{"id", "title", "book", "paras": [{"t", "w"}]}]}]}
+"""
+
+import json
+import re
+import time
+import urllib.parse
+import urllib.request
+
+API = 'https://ar.wikisource.org/w/api.php'
+UA = 'alhaleem-app-builder/1.0 (educational app; contact: user)'
+OUT = 'sira.json'
+DELAY = 1.2
+
+TEMPLATES = {
+    'صل': 'صلى الله عليه وسلم',
+    'صلى الله عليه وسلم': 'صلى الله عليه وسلم',
+    'عليه السلام': 'عليه السلام',
+    'عليهما السلام': 'عليهما السلام',
+    'ع': 'عليه السلام',
+    'رضي الله عنه': 'رضي الله عنه',
+    'رضي الله عنها': 'رضي الله عنها',
+    'رضي الله عنهم': 'رضي الله عنهم',
+}
+
+WARN_WORDS = [
+    'إسرائيل', 'الإسرائيليات', 'ضعيف', 'لا يصح', 'لا يثبت', 'منكر', 'موضوع',
+    'باطل', 'لا أصل له', 'كذب', 'مرسل', 'منقطع', 'في إسناده', 'لا يعرف',
+]
+
+# أبواب «البداية والنهاية» المختارة: (الجزء, عنوان الباب في ويكي مصدر)
+BIDAYA = [
+    ('الجزء الخامس', 'خلافة أبي بكر الصديق رضي الله عنه'),
+    ('الجزء الخامس', 'خلافة عمر بن الخطاب رضي الله عنه'),
+    ('الجزء السابع', 'خلافة عثمان بن عفان رضي الله عنه'),
+    ('الجزء السابع', 'خلافة علي بن أبي طالب رضي الله عنه'),
+    ('الجزء الثالث', 'غزوة بدر الكبرى'),
+    ('الجزء الرابع', 'غزوة أحد'),
+    ('الجزء الرابع', 'غزوة الخندق'),
+    ('الجزء الرابع', 'غزوة خيبر'),
+    ('الجزء الرابع', 'فتح مكة'),
+    ('الجزء الثامن', 'بلال بن رباح'),
+    ('الجزء الثامن', 'خالد بن الوليد'),
+    ('الجزء الثامن', 'سعد بن أبي وقاص'),
+    ('الجزء الثامن', 'الزبير بن العوام'),
+    ('الجزء الثامن', 'طلحة بن عبيد الله'),
+    ('الجزء الثامن', 'أبو عبيدة بن الجراح'),
+    ('الجزء الثامن', 'سلمان الفارسي'),
+    ('الجزء الثامن', 'أبو ذر الغفاري'),
+    ('الجزء الثامن', 'مصعب بن عمير'),
+    ('الجزء الثامن', 'حمزة بن عبد المطلب'),
+    ('الجزء الثامن', 'جعفر بن أبي طالب'),
+]
+
+
+def api(**kw):
+    kw.setdefault('format', 'json')
+    kw.setdefault('formatversion', '2')
+    req = urllib.request.Request(API + '?' + urllib.parse.urlencode(kw), headers={'User-Agent': UA})
+    for attempt in range(4):
+        try:
+            return json.loads(urllib.request.urlopen(req, timeout=120).read().decode('utf-8'))
+        except Exception:
+            time.sleep(5 * (attempt + 1))
+    raise RuntimeError('api failed: ' + str(kw))
+
+
+def wikitext(title):
+    d = api(action='parse', page=title, prop='wikitext')
+    time.sleep(DELAY)
+    if 'parse' not in d:
+        return None
+    return d['parse']['wikitext']
+
+
+def allpages(prefix):
+    out, cont = [], None
+    while True:
+        kw = dict(action='query', list='allpages', apprefix=prefix, aplimit=200)
+        if cont:
+            kw['apcontinue'] = cont
+        d = api(**kw)
+        time.sleep(DELAY)
+        out += [p['title'] for p in d['query']['allpages']]
+        cont = d.get('continue', {}).get('apcontinue')
+        if not cont:
+            break
+    return out
+
+
+def search(q):
+    d = api(action='query', list='search', srsearch=q, srlimit=3)
+    time.sleep(DELAY)
+    return [r['title'] for r in d['query']['search']]
+
+
+def clean(text):
+    text = re.sub(r'<ref[^>]*/>', '', text)
+    text = re.sub(r'<ref[^>]*>.*?</ref>', '', text, flags=re.S)
+    text = re.sub(r'<!--.*?-->', '', text, flags=re.S)
+    text = re.sub(r'\{\{([^{}]*)\}\}', lambda m: TEMPLATES.get(re.sub(r'\|.*$', '', m.group(1)).strip(), ''), text)
+    text = re.sub(r'\[\[[^\]|]*\|([^\]]*)\]\]', r'\1', text)
+    text = re.sub(r'\[\[([^\]]*)\]\]', r'\1', text)
+    text = text.replace("'''", '').replace("''", '')
+    text = re.sub(r'^[*:#]+\s*', '', text, flags=re.M)
+    text = re.sub(r'<[^>]+>', '', text)
+    text = text.replace('&nbsp;', ' ')
+    text = re.sub(r'[ \t]+', ' ', text)
+    return text.strip()
+
+
+def paragraphs(body):
+    out = []
+    for raw in re.split(r'\n\s*\n', body):
+        p = re.sub(r'\s*\n\s*', ' ', clean(raw)).strip()
+        if len(p) < 40:
+            continue
+        out.append({'t': p, 'w': 1 if any(w in p for w in WARN_WORDS) else 0})
+    return out
+
+
+def main():
+    items = []
+    nid = 0
+
+    # ١) سيرة ابن هشام — المجلد الأول
+    pages = [p for p in allpages('سيرة ابن هشام/المجلد الأول/') if p.count('/') == 2]
+    for title in pages:
+        body = wikitext(title)
+        if not body:
+            continue
+        paras = paragraphs(body)
+        if not paras:
+            continue
+        nid += 1
+        items.append({'id': nid, 'title': title.split('/')[-1], 'book': 'سيرة ابن هشام', 'vol': 'المجلد الأول', 'paras': paras})
+
+    # ٢) البداية والنهاية — أبواب مختارة
+    for vol, name in BIDAYA:
+        target = None
+        for cand in search('البداية والنهاية ' + name):
+            if cand.startswith('البداية والنهاية/') and cand.count('/') == 2:
+                target = cand
+                break
+        if not target:
+            print('skip (not found):', name)
+            continue
+        body = wikitext(target)
+        if not body:
+            continue
+        paras = paragraphs(body)
+        if not paras:
+            continue
+        nid += 1
+        items.append({'id': nid, 'title': target.split('/')[-1], 'book': 'البداية والنهاية', 'vol': target.split('/')[1], 'paras': paras})
+
+    payload = {
+        'books': [
+            {'id': 'sira', 'title': 'سيرة ابن هشام', 'note': 'المجلد الأول المتاح على ويكي مصدر، والنص منقول كما هو.'},
+            {'id': 'bidaya', 'title': 'البداية والنهاية', 'note': 'أبواب مختارة: الخلفاء والصحابة والغزوات، والنص منقول كما هو.'},
+        ],
+        'items': items,
+        'note': 'النصوص منقولة كما هي من ويكي مصدر. الفقرة المعلَّمة فيها ذكر ضعف أو إسرائيلية بكلام المصدر نفسه.',
+    }
+    with open(OUT, 'w', encoding='utf-8') as f:
+        json.dump(payload, f, ensure_ascii=False, separators=(',', ':'))
+    print(OUT, len(items), 'items', sum(len(i['paras']) for i in items), 'paragraphs')
+
+
+if __name__ == '__main__':
+    main()
