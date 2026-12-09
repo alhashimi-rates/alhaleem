@@ -1,5 +1,5 @@
 import * as store from './db.js';
-import { loadQuran, loadAdhkar, verseOfDay, pickDhikrCategory } from './data.js';
+import { loadQuran, loadAdhkar, verseOfDay, pickDhikrCategory, buildPages } from './data.js';
 import * as P from './prayer.js';
 
 const VERSION = '2.1.0';
@@ -106,7 +106,7 @@ function parseHash() {
   const parts = raw.split('/').filter(Boolean);
   return { name: parts[0] || 'home', param: parts[1] };
 }
-const TAB_OF = { home: 'home', prayer: 'home', month: 'home', events: 'home', zakat: 'home', share: 'home', tasbih: 'home',
+const TAB_OF = { page: 'quran', home: 'home', prayer: 'home', month: 'home', events: 'home', zakat: 'home', share: 'home', tasbih: 'home',
   quran: 'quran', surah: 'quran', adhkar: 'dua', dhikr: 'dua', dua: 'dua',
   bookmarks: 'library', library: 'library', listen: 'listen',
   track: 'home', settings: 'home', about: 'home' };
@@ -117,7 +117,13 @@ function setActiveTab(name) {
 const TITLES = { home: 'الأدوات', quran: 'المصحف', surah: 'المصحف', adhkar: 'الأذكار', dhikr: 'الأذكار', prayer: 'مواقيت الصلاة',
   month: 'جدول المواقيت', events: 'المناسبات', zakat: 'الزكاة', share: 'انشر الأجر', tasbih: 'المسبحة',
   track: 'المتابعة', settings: 'الإعدادات', about: 'عن التطبيق', bookmarks: 'المحفوظات',
-  library: 'المكتبة', listen: 'الاستماع', dua: 'الدعاء' };
+  library: 'المكتبة', listen: 'الاستماع', dua: 'الدعاء', page: 'المصحف' };
+
+async function surahFirstPage(n) {
+  const q = await loadQuran();
+  const su = q.surahs.find((x) => x.n === n);
+  return su && su.ayahs[0] ? su.ayahs[0].p : 1;
+}
 
 async function route() {
   const { name, param } = parseHash();
@@ -125,7 +131,8 @@ async function route() {
   closeSheet(); setActiveTab(name); window.scrollTo(0, 0);
   try {
     if (name === 'quran') await viewQuran();
-    else if (name === 'surah') await viewSurah(parseInt(param, 10));
+    else if (name === 'surah') await viewPage(await surahFirstPage(parseInt(param, 10)));
+    else if (name === 'page') await viewPage(parseInt(param, 10));
     else if (name === 'adhkar') await viewAdhkar();
     else if (name === 'dhikr') await viewDhikr(parseInt(param, 10));
     else if (name === 'prayer') await viewPrayer();
@@ -783,6 +790,88 @@ async function viewAbout() {
     '<div class="section-head"><h2>خصوصية</h2></div><div class="reader-card"><p class="note" style="margin:0">لا حسابات ولا تسجيل دخول ولا إعلانات. بياناتك محفوظة على جهازك فقط.</p></div>';
 }
 
+
+
+/* ---------- صفحة المصحف ---------- */
+function rosette(num) {
+  return '<span class="rosette">' + ar(num) + '</span>';
+}
+function ayahHTML(a) {
+  const parts = a.t.split(' ');
+  const last = parts.pop();
+  return '<span class="ay" data-s="' + a.s + '" data-a="' + a.n + '">' + esc(parts.join(' ')) + ' </span>' +
+    '<span class="end"><span class="ay" data-s="' + a.s + '" data-a="' + a.n + '">' + esc(last) + '</span>' + rosette(a.n) + '</span> ';
+}
+function surahHeaderHTML(name) {
+  return '<div class="surah-frame"><span class="orn"></span><b>' + esc(name) + '</b><span class="orn"></span></div>';
+}
+function basmalaHTML() {
+  return '<div class="basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>';
+}
+
+async function viewPage(pageNo) {
+  const q = await loadQuran();
+  const pages = buildPages(q);
+  const keys = [...pages.keys()].sort((a, b) => a - b);
+  const total = keys[keys.length - 1];
+  const p = Math.min(Math.max(1, pageNo || 1), total);
+  const ayahs = pages.get(p);
+  if (!ayahs) { view.innerHTML = '<div class="card"><h3>الصفحة غير موجودة</h3><a class="btn primary" href="#/quran">قائمة السور</a></div>'; return; }
+  const head = ayahs[0];
+  const juz = head.j, hizb = head.h;
+  if (!state.lastRead || state.lastRead.page !== p) { state.lastRead = { page: p, surah: head.s, ayah: head.n, at: Date.now() }; await saveState(); }
+
+  let body = '';
+  for (const a of ayahs) {
+    if (a.n === 1) {
+      body += surahHeaderHTML('سُورَةُ ' + a.name);
+      if (a.s !== 9) body += basmalaHTML();
+    }
+    body += ayahHTML(a);
+  }
+
+  view.innerHTML =
+    '<div class="mushaf-bar">' +
+      '<button class="icon-btn" id="mk" aria-label="علامة مرجعية"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6.5 4h11a1 1 0 0 1 1 1v15l-6.5-4.2L5.5 20V5a1 1 0 0 1 1-1z"/></svg></button>' +
+      '<span class="pill-ctrl"><button class="mini" id="prev-j">‹</button>الجزء ' + ar(juz) + '<button class="mini" id="next-j">›</button></span>' +
+      '<a class="icon-btn" href="#/quran" aria-label="قائمة السور"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></a>' +
+      '<button class="icon-btn" id="find" aria-label="بحث"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg></button>' +
+      '<span class="pill-ctrl"><button class="mini" id="prev-s">‹</button>' + esc(head.name) + '<button class="mini" id="next-s">›</button></span>' +
+    '</div>' +
+    '<div class="mushaf" id="mushaf">' + body + '</div>' +
+    '<div class="mushaf-foot"><button class="mini" id="prev-p">‹</button><span>الجزء ' + ar(juz) + ' · الحزب ' + ar(hizb) + ' · صفحة ' + ar(p) + '</span><button class="mini" id="next-p">›</button></div>';
+
+  const go = (n) => { location.hash = '#/page/' + n; };
+  const juzPage = (target) => { for (const k of keys) { if (pages.get(k)[0].j === target) return k; } return null; };
+  document.getElementById('prev-p').addEventListener('click', () => go(p - 1));
+  document.getElementById('next-p').addEventListener('click', () => go(p + 1));
+  document.getElementById('prev-j').addEventListener('click', () => { const t = juzPage(juz - 1); if (t) go(t); });
+  document.getElementById('next-j').addEventListener('click', () => { const t = juzPage(juz + 1); if (t) go(t); });
+  document.getElementById('prev-s').addEventListener('click', async () => { if (head.s > 1) go(await surahFirstPage(head.s - 1)); });
+  document.getElementById('next-s').addEventListener('click', async () => { if (head.s < 114) go(await surahFirstPage(head.s + 1)); });
+  document.getElementById('find').addEventListener('click', () => { location.hash = '#/quran'; });
+  document.getElementById('mk').addEventListener('click', async () => {
+    const exists = state.bookmarks.some((b) => b.page === p);
+    if (exists) state.bookmarks = state.bookmarks.filter((b) => b.page !== p);
+    else state.bookmarks.push({ page: p, surah: head.s, ayah: head.n, at: Date.now() });
+    await saveState(); toast(exists ? 'أُزيلت العلامة' : 'تم وضع علامة على الصفحة ' + ar(p));
+  });
+
+  document.getElementById('mushaf').addEventListener('click', (ev) => {
+    const el = ev.target.closest('.ay'); if (!el) return;
+    const surah = q.surahs.find((x) => x.n === +el.dataset.s);
+    const ayah = surah && surah.ayahs.find((x) => x.n === +el.dataset.a);
+    if (ayah) ayahSheet(surah, ayah);
+  });
+
+  let sx = 0, sy = 0;
+  const m = document.getElementById('mushaf');
+  m.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  m.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) go(dx > 0 ? p - 1 : p + 1);
+  }, { passive: true });
+}
 
 /* ---------- الاستماع ---------- */
 const RECITERS = [
