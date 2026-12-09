@@ -534,3 +534,45 @@ html[data-theme="dark"] .mushaf-page { background: #1B1814; }
 .m-basmala { line-height: 2.5; margin: 0 0 12px; padding-top: 10px; }
 .mushaf-page .mp-lines { min-height: calc(100vh - 250px); padding-bottom: 8px; }
 .nw { white-space: nowrap; }
+
+/* ===== شاشة الأذكار (تصميم مطابق للمرجع) ===== */
+.dk-screen { margin: -6px -16px -24px; background: #0B1220; height: calc(100vh - 6px); display: flex; flex-direction: column; }
+.dk-top { background: linear-gradient(170deg, #C6E7CB 0%, #F0E2CB 58%, #F8DDC2 100%); padding: 8px 16px 12px; border-radius: 0 0 24px 24px; box-shadow: 0 6px 18px rgba(20,80,74,.10); }
+html[data-theme="dark"] .dk-top { background: linear-gradient(170deg, #1B3A2D, #2C2A22); }
+.dk-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dk-back { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.7); display: flex; align-items: center; justify-content: center; color: #14504A; text-decoration: none; }
+.dk-title { font-size: 1.02rem; margin: 0; color: #14504A; font-weight: 800; text-align: center; flex: 1; }
+.dk-aa { width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.7); color: #14504A; font-weight: 800; font-family: inherit; font-size: .92rem; }
+.dk-segs { display: flex; gap: 4px; margin-top: 12px; }
+.dk-seg { flex: 1; height: 4px; border-radius: 3px; background: rgba(20,80,74,.16); }
+.dk-seg.on { background: #14504A; }
+.dk-seg.cur { background: #C9A961; }
+.dk-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 12px 88px; }
+.dk-card { position: relative; background: #FFFCF3; border-radius: 18px; margin: -10px 2px 0; padding: 22px 16px 12px; max-height: 43vh; display: flex; flex-direction: column;
+  box-shadow: 0 0 0 1px #D9C07E, inset 0 0 0 3px #FFFCF3, inset 0 0 0 4px #E8D3A3, 0 10px 24px rgba(0,0,0,.22); }
+.dk-text { text-align: center; line-height: 2.05; color: #24352F; overflow-y: auto; overscroll-behavior: contain; padding: 2px 2px 6px;
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 92%, transparent 100%); mask-image: linear-gradient(180deg, #000 0, #000 92%, transparent 100%); }
+.dk-text.quranic { font-family: "Amiri Quran", "Noto Naskh Arabic", serif; }
+.dk-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; }
+.dk-chip { font-size: .72rem; color: #6B6355; background: rgba(20,80,74,.06); padding: 5px 12px; border-radius: 999px; }
+.dk-chip.mint { background: #D6EDE2; color: #14504A; font-weight: 700; }
+.dk-corner { position: absolute; width: 15px; height: 15px; border: 2px solid #D9C07E; }
+.c-tl { top: 9px; right: 9px; border-left: 0; border-bottom: 0; border-radius: 0 7px 0 0; }
+.c-tr { top: 9px; left: 9px; border-right: 0; border-bottom: 0; border-radius: 7px 0 0 0; }
+.c-bl { bottom: 9px; right: 9px; border-left: 0; border-top: 0; border-radius: 0 0 7px 0; }
+.c-br { bottom: 9px; left: 9px; border-right: 0; border-top: 0; border-radius: 0 0 0 7px; }
+.dk-stage { position: relative; flex: 1; min-height: 200px; margin-top: 10px; border-radius: 18px;
+  background: linear-gradient(180deg, #141E31, #080D16); padding-top: 10px; overflow: hidden; }
+.dk-count { position: relative; text-align: center; color: #EAF2FF; margin-top: 4px; z-index: 2; }
+.dk-num { display: block; font-size: 2rem; line-height: 1.1; font-weight: 800; color: #F4F8FF; }
+.dk-of { font-size: .72rem; color: #9FB0C8; }
+.dk-arc { position: absolute; top: 44px; left: 0; width: 100%; height: 118px; z-index: 2; }
+.dk-bead { fill: #1E2B44; stroke: #E0C579; stroke-width: 2; transition: fill .2s; }
+.dk-bead.on { fill: #3FAF7A; stroke: #86E7B8; }
+.dk-mascot { position: absolute; left: 50%; transform: translateX(-50%); bottom: 2px; width: 104px; height: 104px; z-index: 1; }
+.dk-tapzone { position: absolute; inset: 0; background: transparent; border: 0; z-index: 3; }
+.dk-actions { display: flex; align-items: center; gap: 8px; padding: 12px 4px 4px; }
+.dk-act { width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.07);
+  color: #DCE7F5; display: flex; align-items: center; justify-content: center; font-family: inherit; font-size: .95rem; }
+.dk-act:active { background: rgba(255,255,255,.16); }
+.dk-act.wide { width: auto; padding: 0 18px; border-radius: 999px; font-size: .8rem; margin-inline-start: auto; }
