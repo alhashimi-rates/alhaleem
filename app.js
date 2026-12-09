@@ -5,8 +5,8 @@ import * as P from './prayer.js';
 let TAFSIRS = [];
 let tafsirCache = new Map();
 
-const VERSION = '2.8.0';
-const BUILD = '2026-12-09 · 18:20';
+const VERSION = '2.9.0';
+const BUILD = '2026-12-09 · 18:26';
 const STAGE = 'المرحلة الأولى';
 
 const view = document.getElementById('view');
@@ -261,7 +261,7 @@ async function route() {
     else if (name === 'bookmarks') await viewBookmarks();
     else if (name === 'library') await viewLibrary();
     else if (name === 'listen') await viewListen();
-    else if (name === 'dua') await viewAdhkar();
+    else if (name === 'dua') await viewDua();
     else if (name === 'tasmi') await viewTasmi(param ? parseInt(param, 10) : 0);
     else if (name === 'guide') await viewGuide();
     else if (name === 'tafsir') await (param ? (param2 ? viewTafsirSurah(param, parseInt(param2, 10)) : viewTafsirSurahs(param)) : viewTafsirBooks());
@@ -2033,6 +2033,167 @@ async function viewListen() {
     });
   };
   paint();
+}
+
+/* ---------- دعاء المجتمع ---------- */
+const DUA_API = 'https://sydpyocetjvtjthtxacv.supabase.co';
+const DUA_KEY = 'sb_publishable_Qwfw2xos41H0JAw_DyVQPQ_Vm9FrKnd';
+
+function duaDeviceId() {
+  try {
+    let id = localStorage.getItem('alhaleem-device');
+    if (!id) {
+      id = (crypto.randomUUID ? crypto.randomUUID() : 'dev-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
+      localStorage.setItem('alhaleem-device', id);
+    }
+    return id;
+  } catch (e) { return 'dev-fallback-0001'; }
+}
+
+function duaHeaders(extra) {
+  return Object.assign({
+    apikey: DUA_KEY,
+    Authorization: 'Bearer ' + DUA_KEY,
+    'Content-Type': 'application/json',
+  }, extra || {});
+}
+
+async function duaList() {
+  const url = DUA_API + '/rest/v1/duas?select=id,body,display_name,created_at,ameen_count&hidden=eq.false&order=created_at.desc&limit=60';
+  const res = await fetch(url, { headers: duaHeaders() });
+  if (!res.ok) throw new Error('http ' + res.status);
+  return res.json();
+}
+
+function timeAgo(iso) {
+  const t = new Date(iso).getTime();
+  if (!isFinite(t)) return '';
+  const s = Math.max(1, Math.floor((Date.now() - t) / 1000));
+  if (s < 60) return 'قبل لحظات';
+  const m = Math.floor(s / 60);
+  if (m < 60) return 'قبل ' + ar(m) + ' دقيقة';
+  const h = Math.floor(m / 60);
+  if (h < 24) return 'قبل ' + ar(h) + ' ساعة';
+  const d = Math.floor(h / 24);
+  if (d < 30) return 'قبل ' + ar(d) + ' يوم';
+  const mo = Math.floor(d / 30);
+  return 'قبل ' + ar(mo) + ' شهر';
+}
+
+function ameenMine() {
+  try { return JSON.parse(localStorage.getItem('alhaleem-ameen') || '[]'); } catch (e) { return []; }
+}
+function setAmeenMine(list) {
+  try { localStorage.setItem('alhaleem-ameen', JSON.stringify(list.slice(0, 400))); } catch (e) {}
+}
+
+async function viewDua() {
+  const dev = duaDeviceId();
+  let duas = [];
+  let offline = false;
+  try { duas = await duaList(); } catch (e) { offline = true; }
+
+  const render = () => {
+    const mine = ameenMine();
+    view.innerHTML =
+      '<div class="section-head"><h2>دعاء المجتمع</h2><p>ادعُ لأخيك، وقُل آمين لدعاء غيره</p></div>' +
+      '<button class="dua-new" id="dua-new"><span class="dn-ic">' + icon('hands') + '</span><span><b>اكتب دعاءك</b><span>اسمك اختياري، ويظهر دعاؤك للجميع</span></span></button>' +
+      (offline ? '<div class="note" style="margin:12px 0">تعذّر الاتصال بالشبكة الآن. جرّب التحديث بعد قليل.</div>' : '') +
+      (duas.length ? '<div class="dua-list">' + duas.map((d) => {
+        const on = mine.indexOf(d.id) >= 0;
+        const cnt = d.ameen_count || 0;
+        return '<div class="dua-card" data-dua="' + d.id + '">' +
+          '<div class="dua-body">' + esc(d.body) + '</div>' +
+          '<div class="dua-meta"><span>' + esc(d.display_name || 'زائر') + '</span><span>·</span><span>' + timeAgo(d.created_at) + '</span></div>' +
+          '<div class="dua-acts">' +
+            '<button class="dua-ameen' + (on ? ' on' : '') + '" data-ameen="' + d.id + '">آمين' + (cnt ? ' · ' + ar(cnt) : '') + '</button>' +
+            '<button class="dua-flag" data-flag="' + d.id + '" aria-label="إبلاغ">إبلاغ</button>' +
+          '</div></div>';
+      }).join('') + '</div>'
+        : (offline ? '' : '<div class="reader-card center" style="margin-top:14px"><b>لا توجد أدعية بعد</b><div class="note" style="margin-top:6px">كن أول من يكتب دعاءً.</div></div>')) +
+      '<div class="note" style="margin:16px 0 8px">الدعوات يكتبها المستخدمون ولا يكتبها التطبيق. لا تكتب بياناتك الشخصية. الإبلاغ يحجب الدعاء المخالف بعد المراجعة.</div>';
+
+    const nb = document.getElementById('dua-new');
+    if (nb) nb.addEventListener('click', duaCompose);
+    view.querySelectorAll('[data-ameen]').forEach((b) => b.addEventListener('click', async () => {
+      const id = b.dataset.ameen;
+      const list = ameenMine();
+      const at = list.indexOf(id);
+      const on = at >= 0;
+      b.disabled = true;
+      try {
+        const res = await fetch(DUA_API + '/rest/v1/rpc/' + (on ? 'unameen_dua' : 'ameen_dua'), {
+          method: 'POST', headers: duaHeaders(),
+          body: JSON.stringify({ p_dua_id: id, p_device_id: dev }),
+        });
+        if (!res.ok) throw new Error('http ' + res.status);
+        const count = await res.json();
+        if (on) list.splice(at, 1); else list.push(id);
+        setAmeenMine(list);
+        const d = duas.find((x) => x.id === id);
+        if (d) d.ameen_count = count;
+        render();
+        toast(on ? 'أُزيلت آمين' : 'تقبّل الله دعاءك');
+      } catch (e) {
+        b.disabled = false;
+        toast('تعذّر إرسال آمين، تحقّق من الاتصال');
+      }
+    }));
+    view.querySelectorAll('[data-flag]').forEach((b) => b.addEventListener('click', () => {
+      const id = b.dataset.flag;
+      openSheet('إبلاغ عن دعاء', '<p>سيُرسل بلاغ لمراجعة هذا الدعاء. لا يُحذف تلقائيًا.</p>' +
+        '<div class="bar" style="margin-top:12px"><button class="btn" id="fl-no">إلغاء</button><button class="btn primary" id="fl-yes">أبلغ</button></div>');
+      document.getElementById('fl-no').addEventListener('click', closeSheet);
+      document.getElementById('fl-yes').addEventListener('click', async () => {
+        try {
+          await fetch(DUA_API + '/rest/v1/rpc/report_dua', {
+            method: 'POST', headers: duaHeaders(),
+            body: JSON.stringify({ p_dua_id: id, p_device_id: dev }),
+          });
+          closeSheet(); toast('تم إرسال البلاغ، شكرًا لك');
+        } catch (e) { closeSheet(); toast('تعذّر إرسال البلاغ'); }
+      });
+    }));
+  };
+
+  const duaCompose = () => {
+    openSheet('اكتب دعاءك',
+      '<label class="field"><span>الدعاء</span><textarea id="dua-txt" rows="5" maxlength="280" placeholder="اللهم ..."></textarea></label>' +
+      '<label class="field"><span>اسمك (اختياري)</span><input id="dua-name" type="text" maxlength="24" placeholder="زائر"></label>' +
+      '<div class="note">لا تكتب رقم هاتفك أو عنوانك. الدعاء يظهر لكل المستخدمين.</div>' +
+      '<div class="bar" style="margin-top:12px"><button class="btn" id="dua-cancel">إلغاء</button><button class="btn primary" id="dua-send">انشر</button></div>');
+    document.getElementById('dua-cancel').addEventListener('click', closeSheet);
+    document.getElementById('dua-send').addEventListener('click', async () => {
+      const body = (document.getElementById('dua-txt').value || '').trim();
+      const name = (document.getElementById('dua-name').value || '').trim();
+      if (body.length < 3) { toast('اكتب دعاءً أولًا'); return; }
+      const btn = document.getElementById('dua-send');
+      btn.disabled = true;
+      try {
+        const res = await fetch(DUA_API + '/rest/v1/duas', {
+          method: 'POST', headers: duaHeaders({ Prefer: 'return=representation' }),
+          body: JSON.stringify({ body: body, display_name: name || null, device_id: dev }),
+        });
+        if (!res.ok) {
+          let msg = '';
+          try { msg = ((await res.json()) || {}).message || ''; } catch (e2) {}
+          throw new Error(msg === 'rate_limited' ? 'rate' : 'http ' + res.status);
+        }
+        const row = (await res.json())[0];
+        if (row) duas.unshift(row);
+        closeSheet();
+        render();
+        toast('نُشر دعاؤك، تقبّل الله');
+      } catch (e) {
+        btn.disabled = false;
+        toast(e && e.message === 'rate'
+          ? 'نشرت أدعية كثيرة الآن، جرّب بعد قليل'
+          : 'تعذّر النشر، تحقّق من الاتصال');
+      }
+    });
+  };
+
+  render();
 }
 
 async function viewLibrary() {
