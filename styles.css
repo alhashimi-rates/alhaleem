@@ -652,3 +652,7 @@ body.sheet-open #mini-player { display: none; }
 .dua-ameen { border: 1px solid var(--line); background: transparent; color: var(--gold); border-radius: 999px; padding: 7px 16px; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
 .dua-ameen.on { background: var(--gold); border-color: var(--gold); color: #fff; }
 .dua-flag { border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: .74rem; cursor: pointer; margin-inline-start: auto; }
+.dua-sub { margin: 20px 2px 0; font-size: .8rem; font-weight: 700; color: var(--ink-2); letter-spacing: 0; }
+.dua-cur { position: relative; background: var(--pill); box-shadow: none; }
+.dua-badge { display: inline-block; font-size: .64rem; font-weight: 700; color: var(--gold); border: 1px solid var(--gold); border-radius: 999px; padding: 1px 8px; margin-bottom: 8px; }
+.dua-src { margin-top: 8px; color: var(--ink-2); font-size: .68rem; line-height: 1.7; }
