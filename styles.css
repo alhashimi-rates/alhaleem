@@ -297,3 +297,10 @@ html[data-theme="dark"] .mushaf { background: #1B1712; color: #EFE7D8; }
 .surah-frame .orn { flex: 1; height: 1px; background: repeating-linear-gradient(90deg, #C9A961 0 6px, transparent 6px 12px); }
 .basmala { text-align: center; font-family: 'Amiri Quran', serif; font-size: .95em; color: #5C4318; margin: 2px 0 8px; }
 .mushaf-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: .75rem; color: var(--ink-2); }
+
+/* ===== التفسير والمكتبة ===== */
+.num-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; border-radius: 10px; background: var(--pill); color: var(--gold); font-size: .78rem; font-weight: 700; margin-inline-end: 10px; }
+.chev { color: var(--ink-2); font-size: 1rem; }
+.quran-ayah { font-family: 'Amiri Quran', 'Noto Naskh Arabic', serif; font-size: 1.15rem; line-height: 2; color: #1E1A15; text-align: justify; text-align-last: right; }
+html[data-theme="dark"] .quran-ayah { color: #EFE7D8; }
+.tafsir-text { margin-top: 10px; font-size: .9rem; line-height: 1.95; color: var(--ink); white-space: pre-wrap; }
