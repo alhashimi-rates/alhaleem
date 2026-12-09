@@ -637,3 +637,18 @@ body.sheet-open #mini-player { display: none; }
 .set-lb span { display: block; color: var(--ink-2); font-size: .72rem; line-height: 1.5; }
 .set-val { flex: 0 0 auto; color: var(--ink-2); font-size: .78rem; max-width: 40%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .set-chev { flex: 0 0 auto; color: var(--ink-2); font-size: 1.05rem; opacity: .6; }
+
+/* ===== دعاء المجتمع ===== */
+.dua-new { display: flex; align-items: center; gap: 12px; width: 100%; background: var(--pill); border: 0; border-radius: 18px; padding: 14px 16px; font: inherit; color: inherit; text-align: right; cursor: pointer; margin-bottom: 4px; }
+.dn-ic { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 50%; background: var(--card); color: var(--gold); display: grid; place-items: center; }
+.dn-ic svg { width: 22px; height: 22px; }
+.dua-new b { display: block; font-size: .95rem; }
+.dua-new span span { display: block; color: var(--ink-2); font-size: .72rem; }
+.dua-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.dua-card { background: var(--card); border-radius: 18px; box-shadow: var(--shadow); padding: 14px 16px; }
+.dua-body { font-family: "Amiri Quran", "Noto Naskh Arabic", serif; font-size: 1.05rem; line-height: 2; }
+.dua-meta { display: flex; gap: 6px; color: var(--ink-2); font-size: .72rem; margin-top: 8px; }
+.dua-acts { display: flex; gap: 8px; margin-top: 10px; }
+.dua-ameen { border: 1px solid var(--line); background: transparent; color: var(--gold); border-radius: 999px; padding: 7px 16px; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
+.dua-ameen.on { background: var(--gold); border-color: var(--gold); color: #fff; }
+.dua-flag { border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: .74rem; cursor: pointer; margin-inline-start: auto; }
