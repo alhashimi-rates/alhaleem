@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0E3B36">
-<meta name="description" content="الحليم: موسوعة إسلامية — القرآن الكريم، الأذكار، مواقيت الصلاة، ومتابعة العبادات، تعمل دون إنترنت.">
+<meta name="theme-color" content="#F7F3EA">
+<meta name="description" content="الحليم: موسوعة إسلامية — المصحف كاملًا، الأذكار، مواقيت الصلاة، ومتابعة العبادات، تعمل دون إنترنت.">
 <title>الحليم — موسوعة إسلامية</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -12,18 +12,38 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="topbar" id="topbar">
+<header class="app-header">
   <div class="brand" id="brand">♛『الـحـلـيـم』♛</div>
-  <div class="dates" id="dates"></div>
+  <a class="gear" href="#/settings" aria-label="الإعدادات">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+  </a>
 </header>
+
 <main id="view" class="view" tabindex="-1"></main>
-<nav class="tabs" id="tabs" aria-label="التنقل الرئيسي">
-  <a href="#/home" data-tab="home"><span class="ti">🏠</span><span>الرئيسية</span></a>
-  <a href="#/quran" data-tab="quran"><span class="ti">📖</span><span>القرآن</span></a>
-  <a href="#/adhkar" data-tab="adhkar"><span class="ti">📿</span><span>الأذكار</span></a>
-  <a href="#/track" data-tab="track"><span class="ti">🗓️</span><span>المتابعة</span></a>
-  <a href="#/settings" data-tab="settings"><span class="ti">⚙️</span><span>الإعدادات</span></a>
+
+<nav class="bottom-bar" id="tabs" aria-label="التنقل الرئيسي">
+  <a class="nav-item" href="#/quran" data-tab="quran" aria-label="المصحف">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H19v3H6.5"/><path d="M11 7h4M11 10h4"/></svg>
+    <span class="label">المصحف</span>
+  </a>
+  <a class="nav-item" href="#/adhkar" data-tab="adhkar" aria-label="الأذكار">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="6" r="2.2"/><circle cx="17.5" cy="9.5" r="2.2"/><circle cx="17.5" cy="15" r="2.2"/><circle cx="12" cy="18.5" r="2.2"/><circle cx="6.5" cy="15" r="2.2"/><circle cx="6.5" cy="9.5" r="2.2"/></svg>
+    <span class="label">الأذكار</span>
+  </a>
+  <a class="nav-item" href="#/home" data-tab="home" aria-label="الأدوات">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><rect x="3.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2.2"/></svg>
+    <span class="label">الأدوات</span>
+  </a>
+  <a class="nav-item" href="#/track" data-tab="track" aria-label="المتابعة">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19V9M10 19V5M16 19v-6M22 19H2"/></svg>
+    <span class="label">المتابعة</span>
+  </a>
+  <a class="nav-item" href="#/settings" data-tab="settings" aria-label="الإعدادات">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.1-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+    <span class="label">الإعدادات</span>
+  </a>
 </nav>
+
 <div class="sheet-backdrop" id="backdrop" hidden></div>
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-title">
   <div class="sheet-head">
@@ -33,7 +53,8 @@
   <div class="sheet-body" id="sheet-body"></div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
 <script src="adhan.umd.min.js"></script>
 <script type="module" src="app.js"></script>
 </body>
-</html>
+</html>  
