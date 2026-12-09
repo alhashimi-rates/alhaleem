@@ -1,0 +1,55 @@
+// تحميل بيانات المحتوى المحفوظة مع التطبيق
+let quranPromise = null;
+let adhkarPromise = null;
+
+async function fetchJSON(url) {
+    const res = await fetch(url, { cache: 'force-cache' });
+    if (!res.ok) throw new Error('fetch ' + url + ' ' + res.status);
+    return res.json();
+}
+
+export const QURAN_PARTS = 7;
+
+async function loadQuranParts() {
+    const parts = [];
+    for (let i = 1; i <= QURAN_PARTS; i++) {
+        const res = await fetch('q' + i + '.txt', { cache: 'force-cache' });
+        if (!res.ok) throw new Error('q' + i + '.txt ' + res.status);
+        parts.push(await res.text());
+    }
+    return JSON.parse(parts.join(''));
+}
+
+export function loadQuran() {
+    if (!quranPromise) quranPromise = loadQuranParts();
+    return quranPromise;
+}
+
+export function loadAdhkar() {
+    if (!adhkarPromise) adhkarPromise = fetchJSON('adhkar.json');
+    return adhkarPromise;
+}
+
+// آية اليوم: اختيار ثابت في اليوم نفسه لكل المستخدمين
+export function verseOfDay(quran, date = new Date()) {
+    const start = new Date(date.getFullYear(), 0, 0);
+    const dayOfYear = Math.floor((date - start) / 86400000);
+    const total = quran.surahs.reduce((n, s) => n + s.ayahs.length, 0);
+    let index = (dayOfYear * 137 + 19) % total;
+    for (const surah of quran.surahs) {
+        if (index < surah.ayahs.length) {
+            return { surah, ayah: surah.ayahs[index] };
+        }
+        index -= surah.ayahs.length;
+    }
+    return { surah: quran.surahs[0], ayah: quran.surahs[0].ayahs[0] };
+}
+
+export function pickDhikrCategory(adhkar, date = new Date()) {
+    const morning = adhkar.find((c) => c.title.includes('الصباح'));
+    const evening = adhkar.find((c) => c.title.includes('المساء'));
+    const hour = date.getHours();
+    if (hour < 15 && morning) return morning;
+    if (evening) return evening;
+    return adhkar[0];
+}
