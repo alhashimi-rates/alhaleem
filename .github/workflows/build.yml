@@ -41,17 +41,31 @@ jobs:
             rsvg-convert -w "$sz" -h "$sz" icon.svg -o "android/app/src/main/res/mipmap-$n/ic_launcher.png"
           done
 
+      - name: Release keystore
+        run: |
+          if [ ! -f keystore.jks ]; then
+            keytool -genkeypair -v -keystore keystore.jks -alias alhaleem \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass alhaleem2026 -keypass alhaleem2026 \
+              -dname "CN=Alhaleem, OU=App, O=Alhaleem, L=Giza, C=EG"
+          fi
+
       - name: Build APK
         run: |
           cd android
-          gradle assembleDebug --no-daemon --stacktrace
-          cp app/build/outputs/apk/debug/app-debug.apk ../alhaleem.apk
+          gradle assembleRelease --no-daemon --stacktrace \
+            -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/keystore.jks \
+            -Pandroid.injected.signing.store.password=alhaleem2026 \
+            -Pandroid.injected.signing.key.alias=alhaleem \
+            -Pandroid.injected.signing.key.password=alhaleem2026
+          cp app/build/outputs/apk/release/app-release.apk ../alhaleem.apk
           ls -l ../alhaleem.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs ../alhaleem.apk | head -5
 
       - name: Commit icons and APK
         run: |
           git config user.name "alhaleem-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png alhaleem.apk
+          git add icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png alhaleem.apk keystore.jks
           git commit -m "build: png icons + android apk" || echo "nothing to commit"
           git push origin HEAD:main || echo "push skipped"
