@@ -6,6 +6,19 @@
 <meta name="theme-color" content="#F7F3EA">
 <meta name="description" content="الحليم: موسوعة إسلامية — المصحف كاملًا، الأذكار، مواقيت الصلاة، ومتابعة العبادات، تعمل دون إنترنت.">
 <title>الحليم — موسوعة إسلامية</title>
+<script>
+(function(){
+  try{
+    fetch('version.json?t=' + Date.now(), {cache:'no-store'}).then(function(r){return r.json();}).then(function(d){
+      var seen = localStorage.getItem('alhaleem-seen');
+      if (seen !== d.v) {
+        localStorage.setItem('alhaleem-seen', d.v);
+        location.replace(location.pathname + '?v=' + encodeURIComponent(d.v) + (location.hash || ''));
+      }
+    }).catch(function(){});
+  }catch(e){}
+})();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon.svg">
