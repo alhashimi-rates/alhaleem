@@ -467,3 +467,32 @@ body.subpage .app-header { display: none; }
   background: var(--bg); padding: 8px 6px; border-radius: 22px; z-index: 55; }
 .tm-words { padding-bottom: 110px; }
 .gmock-lines i { background: #E7DFD1; }
+
+/* ===== الرئيسية: بطاقة الصلاة والقبلة ===== */
+.prayer-card { background: var(--card); border-radius: 20px; padding: 14px 16px; box-shadow: var(--shadow); margin-bottom: 14px; }
+.pc-top { display: flex; align-items: stretch; justify-content: space-between; gap: 10px; }
+.pc-side { flex: 1; text-align: start; }
+.pc-side.pc-left { text-align: end; }
+.pc-lbl { color: var(--ink-2); font-size: .78rem; }
+.pc-name { font-size: 1.25rem; font-weight: 800; color: var(--gold); }
+.pc-time { color: var(--ink-2); font-size: .9rem; }
+.pc-mid { text-align: center; padding: 0 12px; border-inline: 1px solid var(--line); }
+.pc-day { font-size: 1.5rem; font-weight: 800; line-height: 1.2; }
+.pc-mon { color: var(--ink-2); font-size: .78rem; }
+.countdown { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pc-progress { display: flex; align-items: center; gap: 8px; margin: 12px 0 12px; }
+.pc-progress span { flex: 1; height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--line), var(--gold)); }
+.pc-progress i { width: 26px; height: 8px; border-radius: 4px; background: var(--gold); }
+.qibla-card { background: var(--card); border-radius: 20px; padding: 12px 12px 14px; box-shadow: var(--shadow); margin-bottom: 14px; }
+.qb-head { display: flex; align-items: center; gap: 10px; padding: 2px 4px 10px; }
+.qb-head b { font-size: 1rem; }
+.qb-live { color: #2E7D5B; font-size: .76rem; display: inline-flex; align-items: center; gap: 4px; }
+.qb-live i { width: 7px; height: 7px; border-radius: 50%; background: #2E7D5B; display: inline-block; }
+.qb-link { margin-inline-start: auto; background: none; border: 0; color: var(--gold); font-family: inherit; font-weight: 700; font-size: .82rem; }
+.qb-map { height: 190px; border-radius: 16px; overflow: hidden; background: var(--pill); }
+.qb-fallback { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.qb-chips { display: flex; gap: 8px; margin-top: 10px; }
+.qb-chip { background: var(--pill); border-radius: 14px; padding: 8px 14px; font-size: .82rem; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 6px; max-width: 62%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.zen .app-header, body.zen .bottom-bar, body.zen .mushaf-bar, body.zen .mushaf-foot { display: none; }
+body.zen { padding-bottom: 20px; }
