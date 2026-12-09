@@ -576,3 +576,13 @@ html[data-theme="dark"] .dk-top { background: linear-gradient(170deg, #1B3A2D, #
   color: #DCE7F5; display: flex; align-items: center; justify-content: center; font-family: inherit; font-size: .95rem; }
 .dk-act:active { background: rgba(255,255,255,.16); }
 .dk-act.wide { width: auto; padding: 0 18px; border-radius: 999px; font-size: .8rem; margin-inline-start: auto; }
+
+/* ===== البحث في نص القرآن ===== */
+.qs-head { display: flex; align-items: center; gap: 10px; padding: 4px 0 10px; }
+.qs-back { width: 40px; height: 40px; border-radius: 50%; background: var(--pill); display: flex; align-items: center;
+  justify-content: center; color: var(--ink); text-decoration: none; flex: 0 0 auto; }
+.qs-meta { color: var(--ink-2); font-size: .78rem; padding: 2px 4px 10px; }
+.qs-hit .qs-t { display: block; font-family: "Amiri Quran", "Noto Naskh Arabic", serif; font-size: 1.02rem;
+  line-height: 2; color: var(--ink); margin-top: 4px; }
+.qs-hit mark { background: #F3E2B8; color: inherit; border-radius: 4px; padding: 0 2px; }
+.dk-chip.src { background: #F6E7C8; color: #7A5A1E; font-weight: 700; }
