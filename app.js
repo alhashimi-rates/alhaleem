@@ -106,15 +106,17 @@ function parseHash() {
   return { name: parts[0] || 'home', param: parts[1] };
 }
 const TAB_OF = { home: 'home', prayer: 'home', month: 'home', events: 'home', zakat: 'home', share: 'home', tasbih: 'home',
-  quran: 'quran', surah: 'quran', bookmarks: 'quran', adhkar: 'adhkar', dhikr: 'adhkar',
-  track: 'track', settings: 'settings', about: 'settings' };
+  quran: 'quran', surah: 'quran', adhkar: 'dua', dhikr: 'dua', dua: 'dua',
+  bookmarks: 'library', library: 'library', listen: 'listen',
+  track: 'home', settings: 'home', about: 'home' };
 function setActiveTab(name) {
   const tab = TAB_OF[name] || 'home';
   tabsEl.querySelectorAll('a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab));
 }
 const TITLES = { home: 'الأدوات', quran: 'المصحف', surah: 'المصحف', adhkar: 'الأذكار', dhikr: 'الأذكار', prayer: 'مواقيت الصلاة',
   month: 'جدول المواقيت', events: 'المناسبات', zakat: 'الزكاة', share: 'انشر الأجر', tasbih: 'المسبحة',
-  track: 'المتابعة', settings: 'الإعدادات', about: 'عن التطبيق', bookmarks: 'المحفوظات' };
+  track: 'المتابعة', settings: 'الإعدادات', about: 'عن التطبيق', bookmarks: 'المحفوظات',
+  library: 'المكتبة', listen: 'الاستماع', dua: 'الدعاء' };
 
 async function route() {
   const { name, param } = parseHash();
@@ -135,6 +137,9 @@ async function route() {
     else if (name === 'settings') await viewSettings();
     else if (name === 'about') await viewAbout();
     else if (name === 'bookmarks') await viewBookmarks();
+    else if (name === 'library') await viewLibrary();
+    else if (name === 'listen') await viewListen();
+    else if (name === 'dua') await viewAdhkar();
     else await viewHome();
   } catch (err) {
     view.innerHTML = '<div class="card" style="text-align:start"><h3>تعذّر عرض الصفحة</h3><p>' + esc(err && err.message ? err.message : err) + '</p><div class="bar" style="margin-top:12px"><a class="btn primary" href="#/home">الرئيسية</a></div></div>';
@@ -760,7 +765,7 @@ async function viewSettings() {
 /* ---------- عن التطبيق ---------- */
 async function viewAbout() {
   view.innerHTML = '<a class="back" href="#/settings">→ الإعدادات</a>' +
-    '<div class="reader-card center"><div class="brand" style="font-size:1.4rem">♛『الـحـلـيـم』♛</div>' +
+    '<div class="reader-card center"><div class="brand" style="font-size:1.4rem">الحليم</div>' +
     '<div class="note" style="margin-top:6px">موسوعة إسلامية — الإصدار ' + VERSION + ' · ' + STAGE + '</div></div>' +
     '<div class="section-head"><h2>ما في التطبيق</h2></div><div class="reader-card"><ul style="margin:0;padding-inline-start:20px;font-size:.9rem;line-height:2">' +
     '<li>المصحف كاملًا: ' + ar(114) + ' سورة و' + ar(6236) + ' آية، بخط عثماني</li>' +
@@ -774,6 +779,56 @@ async function viewAbout() {
     '<div class="reader-card"><b>حساب المواقيت</b><div class="meta">مكتبة adhan مفتوحة المصدر (MIT)</div></div></div>' +
     '<div class="note" style="margin-top:12px">لا يحتوي التطبيق على نص ديني مكتوب من عندنا: كل الآيات والأذكار منقولة من مصادرها المذكورة.</div>' +
     '<div class="section-head"><h2>خصوصية</h2></div><div class="reader-card"><p class="note" style="margin:0">لا حسابات ولا تسجيل دخول ولا إعلانات. بياناتك محفوظة على جهازك فقط.</p></div>';
+}
+
+
+/* ---------- الاستماع ---------- */
+const RECITERS = [
+  { id: 'ar.alafasy', name: 'مشاري العفاسي' },
+  { id: 'ar.abdulbasitmurattal', name: 'عبد الباسط عبد الصمد (مرتل)' },
+  { id: 'ar.husary', name: 'محمود خليل الحصري' },
+  { id: 'ar.minshawi', name: 'محمد صديق المنشاوي' },
+];
+
+async function viewListen() {
+  const quran = await loadQuran();
+  const list = quran.surahs;
+  view.innerHTML =
+    '<div class="section-head"><h2>الاستماع للمصحف</h2><p>تلاوات كاملة بصوت أشهر القراء</p></div>' +
+    '<div class="reader-card">' +
+      '<div class="field"><label>السورة</label><select id="l-surah">' +
+      list.map((s, i) => '<option value="' + (i + 1) + '">' + ar(i + 1) + ' · ' + esc(s.name) + '</option>').join('') +
+      '</select></div>' +
+      '<div class="field"><label>القارئ</label><select id="l-reciter">' +
+      RECITERS.map((r) => '<option value="' + r.id + '">' + esc(r.name) + '</option>').join('') +
+      '</select></div>' +
+      '<audio id="l-audio" controls preload="none" style="width:100%;margin-top:14px"></audio>' +
+      '<div class="note" id="l-note" style="margin-top:10px"></div>' +
+    '</div>' +
+    '<div class="note" style="margin-top:12px">التلاوات تُبث من شبكة islamic.network وتحتاج اتصالًا بالإنترنت.</div>';
+  const audio = document.getElementById('l-audio');
+  const note = document.getElementById('l-note');
+  const pick = () => {
+    const n = +document.getElementById('l-surah').value;
+    const rec = document.getElementById('l-reciter').value;
+    const surah = list[n - 1];
+    audio.src = 'https://cdn.islamic.network/quran/audio-surah/128/' + rec + '/' + n + '.mp3';
+    note.textContent = 'سورة ' + surah.name + ' — ' + ar(surah.ayahs.length) + ' آية';
+  };
+  document.getElementById('l-surah').addEventListener('change', pick);
+  document.getElementById('l-reciter').addEventListener('change', pick);
+  pick();
+}
+
+async function viewLibrary() {
+  view.innerHTML =
+    '<div class="section-head"><h2>المكتبة</h2><p>ما حفظته من المصحف والأذكار</p></div>' +
+    '<div class="grid2">' +
+      '<a class="card" href="#/bookmarks"><span class="icon-circle ic-orange">' + icon('bookmark') + '</span><b>المحفوظات</b><span class="cta">آيات حفظتها من المصحف</span></a>' +
+      '<a class="card" href="#/adhkar"><span class="icon-circle ic-blue">' + icon('beads') + '</span><b>الأذكار</b><span class="cta">حصن المسلم كاملًا</span></a>' +
+      '<a class="card" href="#/listen"><span class="icon-circle ic-green">' + icon('book') + '</span><b>الاستماع</b><span class="cta">تلاوات القراء</span></a>' +
+      '<a class="card" href="#/quran"><span class="icon-circle ic-pink">' + icon('quran') + '</span><b>المصحف</b><span class="cta">١١٤ سورة كاملة</span></a>' +
+    '</div>';
 }
 
 /* ---------- التشغيل ---------- */
