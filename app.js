@@ -217,7 +217,7 @@ function parseHash() {
 }
 const TAB_OF = { page: 'quran', shelf: 'quran', tasmi: 'home', guide: 'home', tafsir: 'library', home: 'home', prayer: 'home', month: 'home', events: 'home', zakat: 'home', share: 'home', tasbih: 'home',
   quran: 'quran', surah: 'quran', adhkar: 'dua', dhikr: 'dua', dua: 'dua',
-  bookmarks: 'library', library: 'library', listen: 'listen', hadith: 'home', asmaa: 'home', stories: 'home', sira: 'home',
+  bookmarks: 'library', library: 'library', listen: 'listen', hadith: 'home', asmaa: 'home', stories: 'home', sira: 'home', learn: 'home',
   track: 'home', settings: 'home', about: 'home' };
 function setActiveTab(name) {
   const tab = TAB_OF[name] || 'home';
@@ -226,7 +226,7 @@ function setActiveTab(name) {
 const TITLES = { home: 'الأدوات', quran: 'المصحف', surah: 'المصحف', adhkar: 'الأذكار', dhikr: 'الأذكار', prayer: 'مواقيت الصلاة',
   month: 'جدول المواقيت', events: 'المناسبات', zakat: 'الزكاة', share: 'انشر الأجر', tasbih: 'المسبحة',
   track: 'المتابعة', tasmi: 'التسميع', guide: 'دليل الاستخدام', settings: 'الإعدادات', about: 'عن التطبيق', bookmarks: 'المحفوظات',
-  library: 'المكتبة', listen: 'الاستماع', dua: 'الدعاء', hadith: 'الحديث', asmaa: 'أسماء الله الحسنى', stories: 'قصص الأنبياء', sira: 'السيرة والصحابة', page: 'المصحف', shelf: 'رف المصاحف', tafsir: 'كتب التفسير', search: 'البحث في القرآن' };
+  library: 'المكتبة', listen: 'الاستماع', dua: 'الدعاء', hadith: 'الحديث', asmaa: 'أسماء الله الحسنى', stories: 'قصص الأنبياء', sira: 'السيرة والصحابة', learn: 'تعلّم الصلاة', page: 'المصحف', shelf: 'رف المصاحف', tafsir: 'كتب التفسير', search: 'البحث في القرآن' };
 
 async function surahFirstPage(n) {
   const q = await loadQuran();
@@ -239,7 +239,7 @@ async function route() {
   clearInterval(tickTimer); tickTimer = null;
   runCleanups();
   closeSheet(); setActiveTab(name); window.scrollTo(0, 0);
-  const SUB = ['dhikr', 'tasbih', 'tasmi', 'guide', 'page', 'surah', 'settings', 'listen', 'dua', 'shelf', 'search', 'hadith', 'asmaa', 'stories', 'sira'];
+  const SUB = ['dhikr', 'tasbih', 'tasmi', 'guide', 'page', 'surah', 'settings', 'listen', 'dua', 'shelf', 'search', 'hadith', 'asmaa', 'stories', 'sira', 'learn'];
   document.body.classList.toggle('subpage', SUB.indexOf(name) >= 0);
   try {
     if (name === 'quran') await viewQuran();
@@ -266,6 +266,7 @@ async function route() {
     else if (name === 'asmaa') await (param ? viewAsmaDetail(parseInt(param, 10)) : viewAsmaa());
     else if (name === 'stories') await (param ? viewStory(parseInt(param, 10)) : viewStories());
     else if (name === 'sira') await (param ? viewSiraItem(parseInt(param, 10)) : viewSira());
+    else if (name === 'learn') await viewLearn();
     else if (name === 'tasmi') await viewTasmi(param ? parseInt(param, 10) : 0);
     else if (name === 'guide') await viewGuide();
     else if (name === 'tafsir') await (param ? (param2 ? viewTafsirSurah(param, parseInt(param2, 10)) : viewTafsirSurahs(param)) : viewTafsirBooks());
@@ -305,6 +306,7 @@ const SECTIONS = [
   { t: 'المسبحة', d: 'عدّاد التسبيح', href: '#/tasbih', ic: 'purple', i: 'beads', g: 'worship', words: 'سبحة تسبيح عدّاد' },
   { t: 'متابعة العبادات', d: 'صلوات وأذكار يومية', href: '#/track', ic: 'pink', i: 'check', g: 'worship', words: 'متابعة صلوات ورد' },
   { t: 'الزكاة', d: 'احسب زكاة مالك', href: '#/zakat', ic: 'green', i: 'coin', g: 'worship', words: 'زكاة مال حساب' },
+  { t: 'تعلّم الوضوء والصلاة', d: 'خطوات بنصّ الحديث', href: '#/learn', ic: 'blue', i: 'check', g: 'salah', words: 'وضوء صلاة تعلم خطوات كيفية' },
   { t: 'مواقيت الصلاة', d: 'حساب على جهازك', href: '#/prayer', ic: 'orange', i: 'clock', g: 'salah', words: 'صلاة وقت مواقيت أذان' },
   { t: 'جدول المواقيت الشهري', d: 'الشهر كاملًا', href: '#/month', ic: 'yellow', i: 'calendar', g: 'salah', words: 'جدول شهر تقويم' },
   { t: 'المناسبات الإسلامية', d: 'التقويم الهجري', href: '#/events', ic: 'green', i: 'star', g: 'salah', words: 'مناسبات هجري رمضان عيد' },
@@ -2878,3 +2880,60 @@ async function init() {
   await route();
 }
 init();
+
+/* ---------- تعلّم الوضوء والصلاة ---------- */
+const LEARN = {
+  wudu: {
+    t: 'الوضوء',
+    d: 'صفة وضوء النبي ﷺ كما وصفها عبد الله بن زيد رضي الله عنه',
+    src: 'صحيح البخاري · كتاب الوضوء · حديث ١٨٦',
+    book: 'bukhari', sec: 4,
+    steps: [
+      { h: 'غسل الكفين ثلاثًا', q: 'فَأَكْفَأَ عَلَى يَدِهِ مِنَ التَّوْرِ، فَغَسَلَ يَدَيْهِ ثَلاَثًا' },
+      { h: 'المضمضة والاستنشاق والاستنثار', q: 'ثُمَّ أَدْخَلَ يَدَهُ فِي التَّوْرِ، فَمَضْمَضَ وَاسْتَنْشَقَ وَاسْتَنْثَرَ ثَلاَثَ غَرَفَاتٍ' },
+      { h: 'غسل الوجه', q: 'ثُمَّ أَدْخَلَ يَدَهُ فَغَسَلَ وَجْهَهُ ثَلاَثًا' },
+      { h: 'غسل اليدين إلى المرفقين', q: 'ثُمَّ أَدْخَلَ يَدَهُ فَغَسَلَ يَدَيْهِ مَرَّتَيْنِ إِلَى الْمِرْفَقَيْنِ مَرَّتَيْنِ' },
+      { h: 'مسح الرأس', q: 'ثُمَّ أَدْخَلَ يَدَهُ فَمَسَحَ رَأْسَهُ، فَأَقْبَلَ بِهِمَا وَأَدْبَرَ مَرَّةً وَاحِدَةً' },
+      { h: 'غسل الرجلين إلى الكعبين', q: 'ثُمَّ غَسَلَ رِجْلَيْهِ إِلَى الْكَعْبَيْنِ' },
+    ],
+  },
+  salah: {
+    t: 'الصلاة',
+    d: 'ألفاظ الحديث في النية والتكبير والركوع والسجود والتشهد',
+    src: 'صحيح البخاري · كتاب بدء الوحي ١، كتاب الصلاة ٣٧٨، كتاب الدعوات ٦٣٢٨',
+    book: 'bukhari', sec: 8,
+    steps: [
+      { h: 'النية', q: 'إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى', src: 'صحيح البخاري · كتاب بدء الوحي · حديث ١' },
+      { h: 'التكبير', q: 'إِنَّمَا جُعِلَ الإِمَامُ لِيُؤْتَمَّ بِهِ، فَإِذَا كَبَّرَ فَكَبِّرُوا', src: 'صحيح البخاري · كتاب الصلاة · حديث ٣٧٨' },
+      { h: 'الركوع', q: 'وَإِذَا رَكَعَ فَارْكَعُوا', src: 'صحيح البخاري · كتاب الصلاة · حديث ٣٧٨' },
+      { h: 'السجود', q: 'وَإِذَا سَجَدَ فَاسْجُدُوا', src: 'صحيح البخاري · كتاب الصلاة · حديث ٣٧٨' },
+      { h: 'القيام مع الإمام', q: 'وَإِنْ صَلَّى قَائِمًا فَصَلُّوا قِيَامًا', src: 'صحيح البخاري · كتاب الصلاة · حديث ٣٧٨' },
+      { h: 'التشهد في الجلوس', q: 'فَإِذَا قَعَدَ أَحَدُكُمْ فِي الصَّلاَةِ فَلْيَقُلِ التَّحِيَّاتُ لِلَّهِ إِلَى قَوْلِهِ الصَّالِحِينَ', src: 'صحيح البخاري · كتاب الدعوات · حديث ٦٣٢٨', short: true },
+    ],
+  },
+};
+
+function learnSection(key) {
+  const s = LEARN[key];
+  return '<div class="card">' +
+    '<div class="lrn-secttl">' + esc(s.t) + '</div>' +
+    '<p class="lrn-note" style="margin-bottom:8px">' + esc(s.d) + '</p>' +
+    '<span class="lrn-src">' + esc(s.src) + '</span>' +
+    s.steps.map((st, i) => '<div class="lrn-step">' +
+      '<div class="lrn-n">' + ar(i + 1) + '</div>' +
+      '<div class="lrn-body"><div class="lrn-h">' + esc(st.h) + '</div>' +
+      '<div class="lrn-q">«' + esc(st.q) + '»</div>' +
+      (st.src ? '<span class="lrn-src">' + esc(st.src) + '</span>' : '') +
+      (st.short ? '<div class="lrn-note" style="margin-top:8px">هكذا ورد النص مختصرًا في المصدر عند هذا الموضع، وتَمام لفظ التحيات في الحديث نفسه.</div>' : '') +
+      '</div></div>').join('') +
+    '<div class="bar" style="margin-top:14px"><a class="btn" href="#/hadith/' + s.book + '/' + s.sec + '">الباب كاملًا في صحيح البخاري</a></div>' +
+    '</div>';
+}
+
+async function viewLearn() {
+  view.innerHTML = '<div class="section-head"><h2>تعلّم الوضوء والصلاة</h2><p>كل خطوة بنصّها من الحديث، ومرتّبة على ترتيب ألفاظه</p></div>' +
+    '<div class="card"><p class="lrn-note">هذه الشاشة تجمع ألفاظ الأحاديث نفسها في خطوات مرقّمة، ولا تزيد عليها. ' +
+    'النص الكامل لكل حديث في بابه داخل قسم الحديث، والرقم المذكور هو رقم الحديث في الطبعة المشحونة مع التطبيق.</p></div>' +
+    learnSection('wudu') + learnSection('salah') +
+    '<div class="card"><p class="lrn-note">هذا عرضٌ لألفاظ الروايات لا فتوى؛ وما اختلف فيه الفقهاء من التفاصيل فمرجعه إلى أهل العلم.</p></div>';
+                }
