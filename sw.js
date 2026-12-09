@@ -1,4 +1,4 @@
-const CACHE = 'alhaleem-v7';
+const CACHE = 'alhaleem-v8';
 const ASSETS = [
   'index.html',
   'styles.css',
@@ -18,6 +18,7 @@ const ASSETS = [
   'q6.txt',
   'q7.txt',
   'version.json',
+  'tafsirs.json',
 ];
 
 self.addEventListener('install', (event) => {
