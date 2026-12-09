@@ -667,3 +667,12 @@ body.sheet-open #mini-player { display: none; }
 .story-p { font-size: 1rem; line-height: 2.05; margin-bottom: 12px; }
 .story-warn { border: 1px dashed var(--gold); border-radius: 14px; padding: 10px 12px; color: var(--ink-2); }
 .story-warn::before { content: "فيها ما نُبّه على ضعفه أو كونه من الإسرائيليات"; display: block; font-size: .68rem; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
+.lrn-secttl { text-align: start; font-size: 1.15rem; font-weight: 700; margin-bottom: 4px; }
+.lrn-step { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.lrn-step:last-of-type { border-bottom: 0; }
+.lrn-n { flex: 0 0 30px; height: 30px; border-radius: 50%; border: 1px solid var(--gold); color: var(--gold); font-weight: 700; display: grid; place-items: center; font-size: .85rem; }
+.lrn-body { flex: 1 1 auto; min-width: 0; text-align: start; }
+.lrn-h { font-weight: 700; margin-bottom: 6px; }
+.lrn-q { font-size: 1rem; line-height: 2.05; }
+.lrn-src { display: inline-block; margin-top: 8px; font-size: .68rem; color: var(--gold); border: 1px solid var(--gold); border-radius: 999px; padding: 1px 8px; }
+.lrn-note { text-align: start; font-size: .84rem; color: var(--ink-2); line-height: 1.9; }
