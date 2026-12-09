@@ -1,0 +1,12 @@
+[
+ {"slug":"ar-tafsir-al-mukhtasar","name":"المختصر في التفسير","author":"مركز تفسير للدراسات القرآنية"},
+ {"slug":"ar-tafsir-muyassar","name":"التفسير الميسر","author":"مجمع الملك فهد"},
+ {"slug":"ar-tafsir-as-saadi","name":"تفسير السعدي","author":"عبد الرحمن بن ناصر السعدي"},
+ {"slug":"ar-tafsir-ibn-kathir","name":"تفسير ابن كثير","author":"إسماعيل بن عمر ابن كثير"},
+ {"slug":"ar-tafsir-al-tabari","name":"جامع البيان — الطبري","author":"محمد بن جرير الطبري"},
+ {"slug":"ar-tafseer-al-qurtubi","name":"الجامع لأحكام القرآن — القرطبي","author":"أبو عبد الله القرطبي"},
+ {"slug":"ar-tafsir-al-baghawi","name":"معالم التنزيل — البغوي","author":"الحسين بن مسعود البغوي"},
+ {"slug":"ar-tafsir-al-jalalayn","name":"تفسير الجلالين","author":"المحلي والسيوطي"},
+ {"slug":"al-i-rab-al-muyassar","name":"الإعراب الميسر","author":"إعراب القرآن الكريم"},
+ {"slug":"ar-tafsir-al-wasit","name":"التفسير الوسيط","author":"مجمع البحوث الإسلامية"}
+]
