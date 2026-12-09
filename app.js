@@ -5,8 +5,8 @@ import * as P from './prayer.js';
 let TAFSIRS = [];
 let tafsirCache = new Map();
 
-const VERSION = '2.6.0';
-const BUILD = '2026-12-09 · 18:00';
+const VERSION = '2.6.1';
+const BUILD = '2026-12-09 · 18:05';
 const STAGE = 'المرحلة الأولى';
 
 const view = document.getElementById('view');
@@ -50,10 +50,13 @@ function toast(msg) {
 function openSheet(title, html) {
   sheetTitle.textContent = title; sheetBody.innerHTML = html;
   sheetEl.hidden = false; backdrop.hidden = false;
+  document.body.classList.add('sheet-open');
   document.body.style.overflow = 'hidden'; sheetBody.scrollTop = 0;
 }
 function closeSheet() {
-  sheetEl.hidden = true; backdrop.hidden = true; document.body.style.overflow = '';
+  sheetEl.hidden = true; backdrop.hidden = true;
+  document.body.classList.remove('sheet-open');
+  document.body.style.overflow = '';
 }
 async function copyText(text) {
   try { await navigator.clipboard.writeText(text); toast('تم النسخ'); }
@@ -194,9 +197,9 @@ const player = (() => {
     const npBar = document.querySelector('#np-bar span');
     if (npBar && audio.duration) npBar.style.width = (audio.currentTime / audio.duration) * 100 + '%';
     const npCur = document.getElementById('np-cur');
-    if (npCur) { const mm = Math.floor(audio.currentTime / 60), ss = Math.floor(audio.currentTime % 60); npCur.textContent = (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss; }
+    if (npCur) { const mm = Math.floor(audio.currentTime / 60), ss = Math.floor(audio.currentTime % 60); npCur.textContent = ar((mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss); }
     const npDur = document.getElementById('np-dur');
-    if (npDur && isFinite(audio.duration) && audio.duration) { const dm = Math.floor(audio.duration / 60), ds = Math.floor(audio.duration % 60); npDur.textContent = (dm < 10 ? '0' : '') + dm + ':' + (ds < 10 ? '0' : '') + ds; }
+    if (npDur && isFinite(audio.duration) && audio.duration) { const dm = Math.floor(audio.duration / 60), ds = Math.floor(audio.duration % 60); npDur.textContent = ar((dm < 10 ? '0' : '') + dm + ':' + (ds < 10 ? '0' : '') + ds); }
   });
   audio.addEventListener('error', () => { if (current) toast('تعذّر تشغيل التلاوة، تحقّق من الاتصال'); });
 
@@ -1805,7 +1808,7 @@ function openNowPlaying() {
   const fmt = (t) => {
     if (!isFinite(t) || t < 0) t = 0;
     const m = Math.floor(t / 60), s = Math.floor(t % 60);
-    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    return ar((m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s);
   };
   openSheet('الآن يُشغّل',
     '<div class="np">' +
