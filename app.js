@@ -217,7 +217,7 @@ function parseHash() {
 }
 const TAB_OF = { page: 'quran', shelf: 'quran', tasmi: 'home', guide: 'home', tafsir: 'library', home: 'home', prayer: 'home', month: 'home', events: 'home', zakat: 'home', share: 'home', tasbih: 'home',
   quran: 'quran', surah: 'quran', adhkar: 'dua', dhikr: 'dua', dua: 'dua',
-  bookmarks: 'library', library: 'library', listen: 'listen',
+  bookmarks: 'library', library: 'library', listen: 'listen', hadith: 'home',
   track: 'home', settings: 'home', about: 'home' };
 function setActiveTab(name) {
   const tab = TAB_OF[name] || 'home';
@@ -226,7 +226,7 @@ function setActiveTab(name) {
 const TITLES = { home: 'الأدوات', quran: 'المصحف', surah: 'المصحف', adhkar: 'الأذكار', dhikr: 'الأذكار', prayer: 'مواقيت الصلاة',
   month: 'جدول المواقيت', events: 'المناسبات', zakat: 'الزكاة', share: 'انشر الأجر', tasbih: 'المسبحة',
   track: 'المتابعة', tasmi: 'التسميع', guide: 'دليل الاستخدام', settings: 'الإعدادات', about: 'عن التطبيق', bookmarks: 'المحفوظات',
-  library: 'المكتبة', listen: 'الاستماع', dua: 'الدعاء', page: 'المصحف', shelf: 'رف المصاحف', tafsir: 'كتب التفسير', search: 'البحث في القرآن' };
+  library: 'المكتبة', listen: 'الاستماع', dua: 'الدعاء', hadith: 'الحديث', page: 'المصحف', shelf: 'رف المصاحف', tafsir: 'كتب التفسير', search: 'البحث في القرآن' };
 
 async function surahFirstPage(n) {
   const q = await loadQuran();
@@ -239,7 +239,7 @@ async function route() {
   clearInterval(tickTimer); tickTimer = null;
   runCleanups();
   closeSheet(); setActiveTab(name); window.scrollTo(0, 0);
-  const SUB = ['dhikr', 'tasbih', 'tasmi', 'guide', 'page', 'surah', 'settings', 'listen', 'dua', 'shelf', 'search'];
+  const SUB = ['dhikr', 'tasbih', 'tasmi', 'guide', 'page', 'surah', 'settings', 'listen', 'dua', 'shelf', 'search', 'hadith'];
   document.body.classList.toggle('subpage', SUB.indexOf(name) >= 0);
   try {
     if (name === 'quran') await viewQuran();
@@ -262,6 +262,7 @@ async function route() {
     else if (name === 'library') await viewLibrary();
     else if (name === 'listen') await viewListen();
     else if (name === 'dua') await viewDua();
+    else if (name === 'hadith') await (param ? (param2 ? viewHadithChapter(param, parseInt(param2, 10)) : viewHadithBook(param)) : viewHadithBooks());
     else if (name === 'tasmi') await viewTasmi(param ? parseInt(param, 10) : 0);
     else if (name === 'guide') await viewGuide();
     else if (name === 'tafsir') await (param ? (param2 ? viewTafsirSurah(param, parseInt(param2, 10)) : viewTafsirSurahs(param)) : viewTafsirBooks());
@@ -294,6 +295,7 @@ const SECTIONS = [
   { t: 'المصحف', d: '١١٤ سورة كاملة', href: '#/quran', ic: 'green', i: 'book', g: 'quran', words: 'القرآن المصحف سورة قراءة' },
   { t: 'المحفوظات', d: 'آيات حفظتها', href: '#/bookmarks', ic: 'yellow', i: 'bookmark', g: 'quran', words: 'محفوظات علامات' },
   { t: 'الأذكار', d: 'حصن المسلم · ١٣٢ بابًا', href: '#/adhkar', ic: 'blue', i: 'beads', g: 'worship', words: 'ذكر أذكار دعاء صباح مساء' },
+  { t: 'الحديث', d: 'الأربعين النووية والصحيحان', href: '#/hadith', ic: 'orange', i: 'book', g: 'worship', words: 'حديث أحاديث بخاري مسلم نووية سنة' },
   { t: 'المسبحة', d: 'عدّاد التسبيح', href: '#/tasbih', ic: 'purple', i: 'beads', g: 'worship', words: 'سبحة تسبيح عدّاد' },
   { t: 'متابعة العبادات', d: 'صلوات وأذكار يومية', href: '#/track', ic: 'pink', i: 'check', g: 'worship', words: 'متابعة صلوات ورد' },
   { t: 'الزكاة', d: 'احسب زكاة مالك', href: '#/zakat', ic: 'green', i: 'coin', g: 'worship', words: 'زكاة مال حساب' },
@@ -2204,6 +2206,115 @@ async function viewDua() {
   };
 
   render();
+}
+
+
+/* ---------- الحديث ---------- */
+const HADITH_BOOKS = {
+  nawawi: { t: 'الأربعين النووية', d: '٤٢ حديثًا · نصّها كامل مع تخريج الإمام', f: 'hadith-nawawi.json',
+    src: 'النص منقول كما هو من «الأربعين النووية» للإمام يحيى بن شرف النووي، وتخريج الإمام مذكور داخل نص الحديث.' },
+  bukhari: { t: 'صحيح البخاري', d: 'أبواب مختارة · ١٨ بابًا', f: 'hadith-bukhari.json',
+    src: 'النص منقول كما هو من صحيح البخاري، ورقم الحديث هو رقم المصدر. الكتاب صحيح كله، فلا تُذكر درجة لكل حديث.' },
+  muslim: { t: 'صحيح مسلم', d: 'أبواب مختارة · ١١ بابًا', f: 'hadith-muslim.json',
+    src: 'النص منقول كما هو من صحيح مسلم، ورقم الحديث هو رقم المصدر. الكتاب صحيح كله، فلا تُذكر درجة لكل حديث.' },
+};
+const hadithCache = {};
+async function loadHadith(key) {
+  if (hadithCache[key]) return hadithCache[key];
+  const res = await fetch(HADITH_BOOKS[key].f);
+  if (!res.ok) throw new Error('http ' + res.status);
+  hadithCache[key] = await res.json();
+  return hadithCache[key];
+}
+function hadithLoading(b) {
+  return '<div class="section-head"><h2>' + esc(b.t) + '</h2><p>' + esc(b.d) + '</p></div>' +
+    '<div class="reader-card center"><b>جارٍ تحميل الكتاب…</b><div class="note" style="margin-top:6px">أول مرة فقط، وبعدها يبقى على جهازك.</div></div>';
+}
+async function viewHadithBooks() {
+  view.innerHTML =
+    '<div class="section-head"><h2>الحديث</h2><p>نص الحديث كاملًا مع رقمه واسم بابه</p></div>' +
+    '<div class="list">' + Object.keys(HADITH_BOOKS).map((k) => {
+      const b = HADITH_BOOKS[k];
+      return '<a class="item" href="#/hadith/' + k + '"><span class="icon-circle ic-orange" style="width:40px;height:40px;margin:0">' + icon('book') + '</span>' +
+        '<span style="flex:1"><b style="display:block;font-size:.9rem">' + esc(b.t) + '</b><span class="meta">' + esc(b.d) + '</span></span></a>';
+    }).join('') + '</div>' +
+    '<div class="note" style="margin:16px 0 8px">النصوص منقولة كما هي من مصدر مفتوح، بدون تعديل ولا اختصار، وكل حديث يظهر برقمه في المصدر واسم بابه. لا يكتب التطبيق نصًّا دينيًا من عنده.</div>';
+}
+async function viewHadithBook(key) {
+  const b = HADITH_BOOKS[key];
+  if (!b) { view.innerHTML = '<div class="card"><h3>كتاب غير معروف</h3><div class="bar" style="margin-top:12px"><a class="btn primary" href="#/hadith">كل الكتب</a></div></div>'; return; }
+  if (!hadithCache[key]) {
+    view.innerHTML = hadithLoading(b);
+    try { await loadHadith(key); } catch (e) {
+      view.innerHTML = '<div class="card"><h3>تعذّر تحميل الكتاب</h3><p>تحقّق من الاتصال ثم أعد المحاولة.</p><div class="bar" style="margin-top:12px"><button class="btn primary" id="hd-retry">إعادة المحاولة</button><a class="btn" href="#/hadith">رجوع</a></div></div>';
+      const r = document.getElementById('hd-retry');
+      if (r) r.addEventListener('click', () => viewHadithBook(key));
+      return;
+    }
+  }
+  const d = hadithCache[key];
+  if (d.sections.length === 1) { await viewHadithChapter(key, d.sections[0].n); return; }
+  view.innerHTML =
+    '<div class="section-head"><h2>' + esc(b.t) + '</h2><p>' + ar(d.hadiths.length) + ' حديثًا في ' + ar(d.sections.length) + ' بابًا</p></div>' +
+    '<div class="list">' + d.sections.map((s) =>
+      '<a class="item" href="#/hadith/' + key + '/' + s.n + '"><span class="hd-cnt">' + ar(s.c) + '</span>' +
+      '<span style="flex:1"><b style="display:block;font-size:.9rem">' + esc(s.ar) + '</b><span class="meta">' + ar(s.c) + ' حديثًا</span></span></a>').join('') + '</div>' +
+    '<div class="note" style="margin:16px 0 8px">' + esc(b.src) + '</div>';
+}
+async function viewHadithChapter(key, n) {
+  const b = HADITH_BOOKS[key];
+  if (!b) { view.innerHTML = '<div class="card"><h3>كتاب غير معروف</h3></div>'; return; }
+  if (!hadithCache[key]) {
+    view.innerHTML = hadithLoading(b);
+    try { await loadHadith(key); } catch (e) {
+      view.innerHTML = '<div class="card"><h3>تعذّر تحميل الكتاب</h3><div class="bar" style="margin-top:12px"><button class="btn primary" id="hd-retry2">إعادة المحاولة</button><a class="btn" href="#/hadith">رجوع</a></div></div>';
+      const r = document.getElementById('hd-retry2');
+      if (r) r.addEventListener('click', () => viewHadithChapter(key, n));
+      return;
+    }
+  }
+  const d = hadithCache[key];
+  const sec = d.sections.find((x) => x.n === n) || { ar: 'باب', c: 0 };
+  const items = d.hadiths.filter((h) => (h.b === undefined ? n === d.sections[0].n : h.b === n));
+  const PER = 12;
+  let shown = 0;
+  const cardOf = (h) =>
+    '<div class="reader-card hd-card" data-n="' + h.n + '"><div class="hd-num">حديث ' + ar(h.n) + '</div>' +
+    '<div class="dhikr-text hd-text">' + esc(h.t) + '</div>' +
+    '<div class="bar" style="margin:10px 0 0"><button class="btn" data-copy="' + h.n + '">نسخ</button><button class="btn" data-share="' + h.n + '">مشاركة</button></div></div>';
+
+  view.innerHTML =
+    '<div class="section-head"><h2>' + esc(sec.ar) + '</h2><p>' + esc(b.t) + ' · ' + ar(items.length) + ' حديثًا</p></div>' +
+    (items.length ? '<div id="hd-list"></div><div id="hd-more-wrap" class="bar" style="justify-content:center"></div>'
+      : '<div class="reader-card center"><b>لا أحاديث في هذا الباب</b></div>') +
+    '<div class="note" style="margin:16px 0 8px">' + esc(b.src) + '</div>';
+
+  const listEl = document.getElementById('hd-list');
+  const moreWrap = document.getElementById('hd-more-wrap');
+  const showMore = () => {
+    const next = items.slice(shown, shown + PER);
+    shown += next.length;
+    listEl.insertAdjacentHTML('beforeend', next.map(cardOf).join(''));
+    moreWrap.innerHTML = shown < items.length
+      ? '<button class="btn" id="hd-more">عرض المزيد (' + ar(items.length - shown) + ')</button>' : '';
+    const mb = document.getElementById('hd-more');
+    if (mb) mb.addEventListener('click', showMore);
+  };
+  if (items.length) showMore();
+
+  listEl.addEventListener('click', async (ev) => {
+    const btn = ev.target.closest('[data-copy], [data-share]');
+    if (!btn) return;
+    const id = parseInt(btn.dataset.copy || btn.dataset.share, 10);
+    const h = items.find((x) => x.n === id);
+    if (!h) return;
+    const txt = h.t + '\n\n' + b.t + ' · حديث ' + h.n;
+    if (btn.dataset.share && navigator.share) {
+      try { await navigator.share({ text: txt + '\n— الحليم' }); return; } catch (e) {}
+    }
+    try { await navigator.clipboard.writeText(txt); toast(btn.dataset.share ? 'نُسخ الحديث للمشاركة' : 'نُسخ الحديث'); }
+    catch (e) { toast('تعذّر النسخ'); }
+  });
 }
 
 async function viewLibrary() {
