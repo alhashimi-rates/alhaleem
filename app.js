@@ -2,8 +2,8 @@ import * as store from './db.js';
 import { loadQuran, loadAdhkar, verseOfDay, pickDhikrCategory, buildPages, loadMushaf } from './data.js';
 import * as P from './prayer.js';
 
-const VERSION = '2.2.1';
-const BUILD = '2026-12-09 · 17:05';
+const VERSION = '2.4.2';
+const BUILD = '2026-12-09 · 17:40';
 const STAGE = 'المرحلة الأولى';
 
 const view = document.getElementById('view');
@@ -952,12 +952,16 @@ async function viewDhikr(catId) {
 let qSearchTerm = '';
 let qIndexCache = null;
 
-function qIndex(q) {
+async function qIndex(q) {
   if (qIndexCache) return qIndexCache;
+  let simple = null;
+  try { const r = await fetch('quran-search.json'); simple = await r.json(); } catch (e) { simple = null; }
   qIndexCache = [];
   for (const s of q.surahs) {
+    const plain = simple && simple.surahs[s.n - 1] ? simple.surahs[s.n - 1].a : null;
     for (const a of s.ayahs) {
-      qIndexCache.push({ s: s.n, name: s.name, n: a.n, t: a.t, nt: norm(a.t), p: a.p });
+      const text = plain && plain[a.n - 1] ? plain[a.n - 1] : a.t;
+      qIndexCache.push({ s: s.n, name: s.name, n: a.n, t: text, nt: norm(text), p: a.p });
     }
   }
   return qIndexCache;
@@ -988,7 +992,7 @@ async function viewSearch() {
 
   const input = document.getElementById('qs');
   const body = document.getElementById('qs-body');
-  const idx = qIndex(q);
+  const idx = await qIndex(q);
 
   const render = () => {
     const raw = input.value.trim();
