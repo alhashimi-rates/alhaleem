@@ -19,7 +19,7 @@ const tabsEl = document.getElementById('tabs');
 
 const DEFAULT_SETTINGS = {
   theme: 'system', fontSize: 16, quranSize: 26, method: 'Egyptian', madhhab: 'shafi',
-  city: P.CITIES[0], installDismissed: false, tasbih: 'سبحان الله وبحمده', dhikrSize: 30, tasbihTarget: 33, tasbihSound: true, tasbihVibrate: true, tajweed: false, autoScroll: 0, favReciters: [],
+  city: P.CITIES[0], installDismissed: false, tasbih: 'سبحان الله وبحمده', dhikrSize: 30, tasbihTarget: 33, tasbihSound: true, tasbihVibrate: true, tajweed: false, autoScroll: 0, favReciters: [], lang: 'ar',
 };
 const DEFAULT_STATE = {
   lastRead: null, bookmarks: [], prayers: {}, adhkar: {}, favorites: [],
@@ -36,7 +36,43 @@ let searchTerm = '';
 /* ---------- أدوات ---------- */
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const AR = '٠١٢٣٤٥٦٧٨٩';
-const ar = (n) => String(n).replace(/\d/g, (d) => AR[+d]);
+let LANG = 'ar';
+let I18N = null;
+const ar = (n) => (LANG === 'ar' || LANG === 'ur') ? String(n).replace(/\d/g, (d) => AR[+d]) : String(n);
+async function loadI18N() {
+  if (I18N) return I18N;
+  try { const r = await fetch('lang.json'); I18N = await r.json(); } catch (e) { I18N = { langs: [], keys: {} }; }
+  return I18N;
+}
+function langDir(code) {
+  const l = (I18N && I18N.langs || []).find((x) => x.code === code);
+  return l ? l.dir : 'rtl';
+}
+function applyLangAttrs() {
+  const el = document.documentElement;
+  el.setAttribute('lang', LANG);
+  el.setAttribute('dir', langDir(LANG));
+}
+function translateDom(root) {
+  if (LANG === 'ar' || !I18N || !I18N.keys) return;
+  const map = {};
+  Object.keys(I18N.keys).forEach((k) => { const row = I18N.keys[k]; const i = (I18N.langs || []).findIndex((x) => x.code === LANG); if (i >= 1 && row[i - 1]) map[k] = row[i - 1]; });
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (w.nextNode()) nodes.push(w.currentNode);
+  nodes.forEach((n) => {
+    const t0 = n.nodeValue;
+    const key = t0.trim();
+    if (!key || !map[key]) return;
+    n.nodeValue = t0.replace(key, map[key]);
+  });
+  root.querySelectorAll('[placeholder],[aria-label],[title]').forEach((el) => {
+    ['placeholder', 'aria-label', 'title'].forEach((a) => {
+      const v = el.getAttribute(a);
+      if (v && map[v.trim()]) el.setAttribute(a, map[v.trim()]);
+    });
+  });
+}
 
 function norm(s) {
   return String(s || '').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
@@ -274,7 +310,12 @@ async function route() {
   } catch (err) {
     view.innerHTML = '<div class="card" style="text-align:start"><h3>تعذّر عرض الصفحة</h3><p>' + esc(err && err.message ? err.message : err) + '</p><div class="bar" style="margin-top:12px"><a class="btn primary" href="#/home">الرئيسية</a></div></div>';
   }
-  document.title = (TITLES[name] || 'الحليم') + ' — الحليم';
+  applyLangAttrs();
+  translateDom(view);
+  translateDom(tabsEl);
+  let tt = TITLES[name] || 'الحليم';
+  if (LANG !== 'ar' && I18N && I18N.keys && I18N.keys[tt]) { const i = (I18N.langs || []).findIndex((x) => x.code === LANG); if (i >= 1 && I18N.keys[tt][i - 1]) tt = I18N.keys[tt][i - 1]; }
+  document.title = tt + ' — الحليم';
 }
 
 /* ---------- شريط التثبيت ---------- */
@@ -1489,6 +1530,7 @@ async function viewSettings() {
     '<a class="back" href="#/home">→ الأدوات</a>' +
     '<div class="section-head"><h2>إعدادات</h2></div>' +
     '<div class="set-card">' +
+      row({ id: 'lang', t: 'اللغة', d: 'لغة واجهة التطبيق', v: (I18N && I18N.langs ? ((I18N.langs.find((x) => x.code === LANG) || {}).name || 'العربية') : 'العربية'), i: 'star' }) +
       row({ id: 'theme', t: 'المظهر', d: 'فاتح أو داكن أو حسب النظام', v: themeName, i: 'moon' }) +
       row({ id: 'fs', t: 'حجم خط الواجهة', v: ar(settings.fontSize), i: 'book' }) +
       row({ id: 'qfs', t: 'حجم خط المصحف', v: ar(settings.quranSize), i: 'quran' }) +
@@ -1546,7 +1588,12 @@ async function viewSettings() {
 
   view.querySelectorAll('[data-set]').forEach((btn) => btn.addEventListener('click', async () => {
     const id = btn.dataset.set;
-    if (id === 'theme') {
+    if (id === 'lang') {
+      const list = (I18N && I18N.langs && I18N.langs.length) ? I18N.langs : [{ code: 'ar', name: 'العربية' }];
+      pick('اللغة', list.map((l) => ({ id: l.code, label: l.name, d: l.code === 'ar' ? '' : (l.dir === 'rtl' ? 'RTL' : 'LTR') })), LANG, async (v) => {
+        settings.lang = v; LANG = v; await saveSettings(); applyLangAttrs(); route();
+      });
+    } else if (id === 'theme') {
       pick('المظهر', [{ id: 'system', label: 'حسب النظام' }, { id: 'light', label: 'فاتح' }, { id: 'dark', label: 'داكن' }], settings.theme, async (v) => {
         settings.theme = v; await saveSettings(); applySettings(); route();
       });
@@ -2864,6 +2911,9 @@ async function init() {
   const savedState = await store.get('state', null);
   settings = Object.assign({}, DEFAULT_SETTINGS, savedSettings || {});
   state = Object.assign({}, DEFAULT_STATE, savedState || {});
+  LANG = settings.lang || 'ar';
+  await loadI18N();
+  applyLangAttrs();
   if (!settings.city || typeof settings.city.lat !== 'number') settings.city = P.CITIES[0];
   applySettings();
   document.getElementById('sheet-close').addEventListener('click', closeSheet);
@@ -2936,4 +2986,4 @@ async function viewLearn() {
     'النص الكامل لكل حديث في بابه داخل قسم الحديث، والرقم المذكور هو رقم الحديث في الطبعة المشحونة مع التطبيق.</p></div>' +
     learnSection('wudu') + learnSection('salah') +
     '<div class="card"><p class="lrn-note">هذا عرضٌ لألفاظ الروايات لا فتوى؛ وما اختلف فيه الفقهاء من التفاصيل فمرجعه إلى أهل العلم.</p></div>';
-  }
+        }
