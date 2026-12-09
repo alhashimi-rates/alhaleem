@@ -1,0 +1,57 @@
+name: build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build.yml'
+      - 'android/**'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+
+      - name: PNG icons from icon.svg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq librsvg2-bin
+          rsvg-convert -w 192 -h 192 icon.svg -o icon-192.png
+          rsvg-convert -w 512 -h 512 icon.svg -o icon-512.png
+          rsvg-convert -w 512 -h 512 -b '#0E3B36' icon.svg -o icon-maskable-512.png
+          rsvg-convert -w 180 -h 180 icon.svg -o apple-touch-icon.png
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            n="${d%%:*}"
+            sz="${d##*:}"
+            mkdir -p "android/app/src/main/res/mipmap-$n"
+            rsvg-convert -w "$sz" -h "$sz" icon.svg -o "android/app/src/main/res/mipmap-$n/ic_launcher.png"
+          done
+
+      - name: Build APK
+        run: |
+          cd android
+          gradle assembleDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk ../alhaleem.apk
+          ls -l ../alhaleem.apk
+
+      - name: Commit icons and APK
+        run: |
+          git config user.name "alhaleem-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png alhaleem.apk
+          git commit -m "build: png icons + android apk" || echo "nothing to commit"
+          git push origin HEAD:main || echo "push skipped"
