@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0E3B36"/>
+      <stop offset="1" stop-color="#155048"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <path fill-rule="evenodd" d="M102.4,256.0 a153.6,153.6 0 1,0 307.2,0 a153.6,153.6 0 1,0 -307.2,0 M194.6,248.3 a126.0,126.0 0 1,0 251.9,0 a126.0,126.0 0 1,0 -251.9,0" fill="#B4813F"/>
+  <polygon points="332.8,135.7 342.3,161.0 369.3,162.2 348.1,179.1 355.4,205.1 332.8,190.2 310.2,205.1 317.5,179.1 296.3,162.2 323.3,161.0" fill="#B4813F"/>
+</svg>
