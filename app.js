@@ -217,7 +217,7 @@ function parseHash() {
 }
 const TAB_OF = { page: 'quran', shelf: 'quran', tasmi: 'home', guide: 'home', tafsir: 'library', home: 'home', prayer: 'home', month: 'home', events: 'home', zakat: 'home', share: 'home', tasbih: 'home',
   quran: 'quran', surah: 'quran', adhkar: 'dua', dhikr: 'dua', dua: 'dua',
-  bookmarks: 'library', library: 'library', listen: 'listen', hadith: 'home',
+  bookmarks: 'library', library: 'library', listen: 'listen', hadith: 'home', asmaa: 'home',
   track: 'home', settings: 'home', about: 'home' };
 function setActiveTab(name) {
   const tab = TAB_OF[name] || 'home';
@@ -226,7 +226,7 @@ function setActiveTab(name) {
 const TITLES = { home: 'الأدوات', quran: 'المصحف', surah: 'المصحف', adhkar: 'الأذكار', dhikr: 'الأذكار', prayer: 'مواقيت الصلاة',
   month: 'جدول المواقيت', events: 'المناسبات', zakat: 'الزكاة', share: 'انشر الأجر', tasbih: 'المسبحة',
   track: 'المتابعة', tasmi: 'التسميع', guide: 'دليل الاستخدام', settings: 'الإعدادات', about: 'عن التطبيق', bookmarks: 'المحفوظات',
-  library: 'المكتبة', listen: 'الاستماع', dua: 'الدعاء', hadith: 'الحديث', page: 'المصحف', shelf: 'رف المصاحف', tafsir: 'كتب التفسير', search: 'البحث في القرآن' };
+  library: 'المكتبة', listen: 'الاستماع', dua: 'الدعاء', hadith: 'الحديث', asmaa: 'أسماء الله الحسنى', page: 'المصحف', shelf: 'رف المصاحف', tafsir: 'كتب التفسير', search: 'البحث في القرآن' };
 
 async function surahFirstPage(n) {
   const q = await loadQuran();
@@ -239,7 +239,7 @@ async function route() {
   clearInterval(tickTimer); tickTimer = null;
   runCleanups();
   closeSheet(); setActiveTab(name); window.scrollTo(0, 0);
-  const SUB = ['dhikr', 'tasbih', 'tasmi', 'guide', 'page', 'surah', 'settings', 'listen', 'dua', 'shelf', 'search', 'hadith'];
+  const SUB = ['dhikr', 'tasbih', 'tasmi', 'guide', 'page', 'surah', 'settings', 'listen', 'dua', 'shelf', 'search', 'hadith', 'asmaa'];
   document.body.classList.toggle('subpage', SUB.indexOf(name) >= 0);
   try {
     if (name === 'quran') await viewQuran();
@@ -263,6 +263,7 @@ async function route() {
     else if (name === 'listen') await viewListen();
     else if (name === 'dua') await viewDua();
     else if (name === 'hadith') await (param ? (param2 ? viewHadithChapter(param, parseInt(param2, 10)) : viewHadithBook(param)) : viewHadithBooks());
+    else if (name === 'asmaa') await (param ? viewAsmaDetail(parseInt(param, 10)) : viewAsmaa());
     else if (name === 'tasmi') await viewTasmi(param ? parseInt(param, 10) : 0);
     else if (name === 'guide') await viewGuide();
     else if (name === 'tafsir') await (param ? (param2 ? viewTafsirSurah(param, parseInt(param2, 10)) : viewTafsirSurahs(param)) : viewTafsirBooks());
@@ -296,6 +297,7 @@ const SECTIONS = [
   { t: 'المحفوظات', d: 'آيات حفظتها', href: '#/bookmarks', ic: 'yellow', i: 'bookmark', g: 'quran', words: 'محفوظات علامات' },
   { t: 'الأذكار', d: 'حصن المسلم · ١٣٢ بابًا', href: '#/adhkar', ic: 'blue', i: 'beads', g: 'worship', words: 'ذكر أذكار دعاء صباح مساء' },
   { t: 'الحديث', d: 'الأربعين النووية والصحيحان', href: '#/hadith', ic: 'orange', i: 'book', g: 'worship', words: 'حديث أحاديث بخاري مسلم نووية سنة' },
+  { t: 'أسماء الله الحسنى', d: '٩٩ اسمًا بمعانيها', href: '#/asmaa', ic: 'purple', i: 'beads', g: 'worship', words: 'أسماء الله الحسنى تسعة وتسعين' },
   { t: 'المسبحة', d: 'عدّاد التسبيح', href: '#/tasbih', ic: 'purple', i: 'beads', g: 'worship', words: 'سبحة تسبيح عدّاد' },
   { t: 'متابعة العبادات', d: 'صلوات وأذكار يومية', href: '#/track', ic: 'pink', i: 'check', g: 'worship', words: 'متابعة صلوات ورد' },
   { t: 'الزكاة', d: 'احسب زكاة مالك', href: '#/zakat', ic: 'green', i: 'coin', g: 'worship', words: 'زكاة مال حساب' },
@@ -2208,6 +2210,72 @@ async function viewDua() {
   render();
 }
 
+
+
+/* ---------- أسماء الله الحسنى ---------- */
+let asmaaCache = null;
+async function loadAsmaa() {
+  if (asmaaCache) return asmaaCache;
+  const res = await fetch('asmaa.json');
+  if (!res.ok) throw new Error('http ' + res.status);
+  asmaaCache = await res.json();
+  return asmaaCache;
+}
+async function viewAsmaa() {
+  if (!asmaaCache) {
+    view.innerHTML = '<div class="section-head"><h2>أسماء الله الحسنى</h2><p>٩٩ اسمًا بمعانيها</p></div>' +
+      '<div class="reader-card center"><b>جارٍ التحميل…</b><div class="note" style="margin-top:6px">أول مرة فقط.</div></div>';
+    try { await loadAsmaa(); } catch (e) {
+      view.innerHTML = '<div class="card"><h3>تعذّر تحميل الأسماء</h3><p>تحقّق من الاتصال ثم أعد المحاولة.</p><div class="bar" style="margin-top:12px"><button class="btn primary" id="asm-retry">إعادة المحاولة</button></div></div>';
+      const r = document.getElementById('asm-retry');
+      if (r) r.addEventListener('click', () => viewAsmaa());
+      return;
+    }
+  }
+  const d = asmaaCache;
+  view.innerHTML =
+    '<div class="section-head"><h2>أسماء الله الحسنى</h2><p>' + ar(d.names.length) + ' اسمًا · اضغط الاسم لمعناه وشرحه</p></div>' +
+    '<div class="list">' + d.names.map((x) =>
+      '<a class="item" href="#/asmaa/' + x.n + '"><span class="hd-cnt">' + ar(x.n) + '</span>' +
+      '<span style="flex:1"><b class="asm-name">' + esc(x.name) + '</b><span class="meta">' + esc(x.m.length > 60 ? x.m.slice(0, 60) + '…' : x.m) + '</span></span></a>').join('') + '</div>' +
+    '<div class="note" style="margin:16px 0 8px">الأسماء ومعانيها وشرحها منقولة كما هي من مصدر مفتوح (رخصة MIT)، دون تأليف من التطبيق.</div>';
+}
+async function viewAsmaDetail(n) {
+  if (!asmaaCache) {
+    view.innerHTML = '<div class="reader-card center"><b>جارٍ التحميل…</b></div>';
+    try { await loadAsmaa(); } catch (e) {
+      view.innerHTML = '<div class="card"><h3>تعذّر تحميل الأسماء</h3><div class="bar" style="margin-top:12px"><a class="btn primary" href="#/asmaa">رجوع</a></div></div>';
+      return;
+    }
+  }
+  const d = asmaaCache;
+  const i = d.names.findIndex((x) => x.n === n);
+  if (i < 0) { view.innerHTML = '<div class="card"><h3>الاسم غير موجود</h3><div class="bar" style="margin-top:12px"><a class="btn primary" href="#/asmaa">كل الأسماء</a></div></div>'; return; }
+  const x = d.names[i];
+  const prev = d.names[i - 1], next = d.names[i + 1];
+  view.innerHTML =
+    '<div class="section-head"><h2>' + esc(x.name) + '</h2><p>الاسم ' + ar(x.n) + ' من ' + ar(d.names.length) + '</p></div>' +
+    '<div class="reader-card"><div class="asm-big">' + esc(x.name) + '</div>' +
+      '<div class="asm-meaning">' + esc(x.m) + '</div>' +
+      '<div class="asm-expl">' + esc(x.e) + '</div>' +
+      '<div class="bar" style="margin:12px 0 0"><button class="btn" id="asm-copy">نسخ</button><button class="btn" id="asm-share">مشاركة</button></div>' +
+    '</div>' +
+    '<div class="bar" style="margin-top:12px">' +
+      (prev ? '<a class="btn" href="#/asmaa/' + prev.n + '">السابق</a>' : '') +
+      '<a class="btn" href="#/asmaa">كل الأسماء</a>' +
+      (next ? '<a class="btn" href="#/asmaa/' + next.n + '">التالي</a>' : '') +
+    '</div>';
+  const txt = () => x.name + '\n' + x.m + '\n\n' + x.e;
+  const cb = document.getElementById('asm-copy');
+  if (cb) cb.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(txt()); toast('نُسخ الاسم وشرحه'); } catch (e) { toast('تعذّر النسخ'); }
+  });
+  const sb = document.getElementById('asm-share');
+  if (sb) sb.addEventListener('click', async () => {
+    if (navigator.share) { try { await navigator.share({ text: txt() + '\n— الحليم' }); return; } catch (e) {} }
+    try { await navigator.clipboard.writeText(txt() + '\n— الحليم'); toast('نُسخ للمشاركة'); } catch (e) { toast('تعذّر النسخ'); }
+  });
+}
 
 /* ---------- الحديث ---------- */
 const HADITH_BOOKS = {
