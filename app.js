@@ -2,7 +2,8 @@ import * as store from './db.js';
 import { loadQuran, loadAdhkar, verseOfDay, pickDhikrCategory } from './data.js';
 import * as P from './prayer.js';
 
-const VERSION = '2.0.0';
+const VERSION = '2.1.0';
+const BUILD = '2026-12-09 · 16:41';
 const STAGE = 'المرحلة الأولى';
 
 const view = document.getElementById('view');
@@ -717,6 +718,7 @@ async function viewTrack() {
 async function viewSettings() {
   const themeBtn = (id, label) => '<button class="btn' + (settings.theme === id ? ' primary' : '') + '" data-theme="' + id + '">' + label + '</button>';
   view.innerHTML = '<div class="section-head"><h2>الإعدادات</h2></div>' +
+    '<div class="note center" id="app-version" style="margin:0 0 10px">النسخة ' + VERSION + ' · ' + BUILD + '</div>' +
     '<div class="reader-card"><h3 style="font-size:.95rem">المظهر</h3><div class="bar" style="margin:10px 0 0">' + themeBtn('system', 'حسب النظام') + themeBtn('light', 'فاتح') + themeBtn('dark', 'داكن') + '</div></div>' +
     '<div class="reader-card" style="margin-top:12px"><h3 style="font-size:.95rem">حجم الخط</h3>' +
     '<label class="field" style="margin-top:10px"><span>خط الواجهة: <b id="fs-val">' + ar(settings.fontSize) + '</b></span><input type="range" id="fs" min="14" max="22" step="1" value="' + settings.fontSize + '"></label>' +
