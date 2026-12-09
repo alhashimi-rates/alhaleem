@@ -5,8 +5,8 @@ import * as P from './prayer.js';
 let TAFSIRS = [];
 let tafsirCache = new Map();
 
-const VERSION = '2.5.0';
-const BUILD = '2026-12-09 · 17:45';
+const VERSION = '2.6.0';
+const BUILD = '2026-12-09 · 18:00';
 const STAGE = 'المرحلة الأولى';
 
 const view = document.getElementById('view');
@@ -19,7 +19,7 @@ const tabsEl = document.getElementById('tabs');
 
 const DEFAULT_SETTINGS = {
   theme: 'system', fontSize: 16, quranSize: 26, method: 'Egyptian', madhhab: 'shafi',
-  city: P.CITIES[0], installDismissed: false, tasbih: 'سبحان الله وبحمده', dhikrSize: 30, tasbihTarget: 33, tasbihSound: true, tasbihVibrate: true, tajweed: false, autoScroll: 0,
+  city: P.CITIES[0], installDismissed: false, tasbih: 'سبحان الله وبحمده', dhikrSize: 30, tasbihTarget: 33, tasbihSound: true, tasbihVibrate: true, tajweed: false, autoScroll: 0, favReciters: [],
 };
 const DEFAULT_STATE = {
   lastRead: null, bookmarks: [], prayers: {}, adhkar: {}, favorites: [],
@@ -139,6 +139,8 @@ const player = (() => {
     if (n) n.addEventListener('click', () => next());
     const c = document.getElementById('mp-close');
     if (c) c.addEventListener('click', () => stop());
+    const txt = box.querySelector('.mp-txt');
+    if (txt) { txt.style.cursor = 'pointer'; txt.addEventListener('click', () => openNowPlaying()); }
   }
 
   function load(item) {
@@ -189,6 +191,12 @@ const player = (() => {
     if (!box) return;
     const bar = box.querySelector('.mp-prog span');
     if (bar && audio.duration) bar.style.width = (audio.currentTime / audio.duration) * 100 + '%';
+    const npBar = document.querySelector('#np-bar span');
+    if (npBar && audio.duration) npBar.style.width = (audio.currentTime / audio.duration) * 100 + '%';
+    const npCur = document.getElementById('np-cur');
+    if (npCur) { const mm = Math.floor(audio.currentTime / 60), ss = Math.floor(audio.currentTime % 60); npCur.textContent = (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss; }
+    const npDur = document.getElementById('np-dur');
+    if (npDur && isFinite(audio.duration) && audio.duration) { const dm = Math.floor(audio.duration / 60), ds = Math.floor(audio.duration % 60); npDur.textContent = (dm < 10 ? '0' : '') + dm + ':' + (ds < 10 ? '0' : '') + ds; }
   });
   audio.addEventListener('error', () => { if (current) toast('تعذّر تشغيل التلاوة، تحقّق من الاتصال'); });
 
@@ -1741,41 +1749,162 @@ async function viewTafsirSurah(slug, n) {
 }
 
 /* ---------- الاستماع ---------- */
-const RECITERS = [
-  { id: 'ar.alafasy', name: 'مشاري العفاسي' },
-  { id: 'ar.abdulbasitmurattal', name: 'عبد الباسط عبد الصمد (مرتل)' },
-  { id: 'ar.husary', name: 'محمود خليل الحصري' },
-  { id: 'ar.minshawi', name: 'محمد صديق المنشاوي' },
-];
+let recitersData = null;
+let quranCache = null;
+
+async function loadReciters() {
+  if (recitersData) return recitersData;
+  try { const r = await fetch('reciters.json?v=1'); recitersData = await r.json(); }
+  catch (e) { recitersData = { reciters: [] }; }
+  return recitersData;
+}
+
+const pad3 = (n) => String(n).padStart(3, '0');
+const favRecs = () => settings.favReciters || [];
+
+function surahName(n) {
+  const s = quranCache && quranCache.surahs[n - 1];
+  return s ? 'سورة ' + s.name : 'سورة ' + ar(n);
+}
+
+function recSurahs(r) {
+  return r.s && r.s.length ? r.s : Array.from({ length: 114 }, (_, i) => i + 1);
+}
+
+function playReciter(r, startSurah) {
+  const nums = recSurahs(r);
+  const items = nums.map((n) => ({
+    title: surahName(n), sub: r.n, src: r.srv + pad3(n) + '.mp3', rec: r.i, surah: n,
+  }));
+  let idx = startSurah ? nums.indexOf(startSurah) : 0;
+  if (idx < 0) idx = 0;
+  player.playQueue(items, idx);
+}
+
+function openReciterSheet(r) {
+  const nums = recSurahs(r);
+  openSheet(r.n,
+    '<div class="note" style="margin-bottom:10px">' + esc(r.m) + ' · ' + ar(nums.length) + ' سورة</div>' +
+    '<div class="list">' + nums.map((n) => {
+      const s = quranCache && quranCache.surahs[n - 1];
+      return '<button class="item" data-play="' + n + '"><span class="num">' + ar(n) + '</span>' +
+        '<span class="t"><b>' + esc(s ? s.name : 'سورة ' + ar(n)) + '</b>' +
+        '<span class="meta">' + (s ? ar(s.ayahs.length) + ' آية' : '') + '</span></span></button>';
+    }).join('') + '</div>');
+  sheetBody.querySelectorAll('[data-play]').forEach((btn) => btn.addEventListener('click', () => {
+    playReciter(r, +btn.dataset.play);
+    closeSheet();
+    toast('جارٍ تشغيل ' + surahName(+btn.dataset.play));
+  }));
+}
+
+function openNowPlaying() {
+  const cur = player.current;
+  if (!cur) return;
+  const a = player.audio;
+  const fmt = (t) => {
+    if (!isFinite(t) || t < 0) t = 0;
+    const m = Math.floor(t / 60), s = Math.floor(t % 60);
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  };
+  openSheet('الآن يُشغّل',
+    '<div class="np">' +
+      '<div class="np-art"><span>' + esc(String(cur.sub || '').trim().charAt(0)) + '</span></div>' +
+      '<div class="np-t"><b>' + esc(cur.title) + '</b><span>' + esc(cur.sub || '') + '</span></div>' +
+      '<div class="np-bar" id="np-bar"><span style="width:' + (a.duration ? (a.currentTime / a.duration) * 100 : 0) + '%"></span></div>' +
+      '<div class="np-time"><span id="np-cur">' + fmt(a.currentTime) + '</span><span id="np-dur">' + fmt(a.duration) + '</span></div>' +
+      '<div class="np-ctrl">' +
+        '<button class="np-btn" id="np-prev" aria-label="السابق">' + '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 5.5v13l9-6.5z"/><rect x="16.4" y="5.5" width="2.4" height="13" rx="1"/></svg>' + '</button>' +
+        '<button class="np-btn big" id="np-toggle" aria-label="تشغيل">' + (a.paused
+          ? '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>'
+          : '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><rect x="7" y="5" width="3.6" height="14" rx="1"/><rect x="13.4" y="5" width="3.6" height="14" rx="1"/></svg>') + '</button>' +
+        '<button class="np-btn" id="np-next" aria-label="التالي">' + '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M18 5.5v13l-9-6.5z"/><rect x="5.2" y="5.5" width="2.4" height="13" rx="1"/></svg>' + '</button>' +
+      '</div>' +
+      '<div class="list" style="margin-top:14px">' +
+        (cur.surah ? '<button class="item" id="np-open">فتح السورة في المصحف</button>' : '') +
+        '<button class="item" id="np-stop">إيقاف وإغلاق المشغّل</button>' +
+      '</div>' +
+    '</div>');
+  document.getElementById('np-toggle').addEventListener('click', () => { player.toggle(); setTimeout(openNowPlaying, 90); });
+  document.getElementById('np-prev').addEventListener('click', () => { player.prev(); setTimeout(openNowPlaying, 120); });
+  document.getElementById('np-next').addEventListener('click', () => { player.next(); setTimeout(openNowPlaying, 120); });
+  const op = document.getElementById('np-open');
+  if (op) op.addEventListener('click', () => { closeSheet(); location.hash = '#/surah/' + cur.surah; });
+  document.getElementById('np-stop').addEventListener('click', () => { player.stop(); closeSheet(); });
+  const bar = document.getElementById('np-bar');
+  if (bar) bar.addEventListener('click', (ev) => {
+    const rect = bar.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (rect.right - ev.clientX) / rect.width));
+    if (isFinite(a.duration) && a.duration) a.currentTime = ratio * a.duration;
+    openNowPlaying();
+  });
+}
 
 async function viewListen() {
-  const quran = await loadQuran();
-  const list = quran.surahs;
-  view.innerHTML =
-    '<div class="section-head"><h2>الاستماع للمصحف</h2><p>تلاوات كاملة بصوت أشهر القراء</p></div>' +
-    '<div class="reader-card">' +
-      '<div class="field"><label>السورة</label><select id="l-surah">' +
-      list.map((s, i) => '<option value="' + (i + 1) + '">' + ar(i + 1) + ' · ' + esc(s.name) + '</option>').join('') +
-      '</select></div>' +
-      '<div class="field"><label>القارئ</label><select id="l-reciter">' +
-      RECITERS.map((r) => '<option value="' + r.id + '">' + esc(r.name) + '</option>').join('') +
-      '</select></div>' +
-      '<audio id="l-audio" controls preload="none" style="width:100%;margin-top:14px"></audio>' +
-      '<div class="note" id="l-note" style="margin-top:10px"></div>' +
-    '</div>' +
-    '<div class="note" style="margin-top:12px">التلاوات تُبث من شبكة islamic.network وتحتاج اتصالًا بالإنترنت.</div>';
-  const audio = document.getElementById('l-audio');
-  const note = document.getElementById('l-note');
-  const pick = () => {
-    const n = +document.getElementById('l-surah').value;
-    const rec = document.getElementById('l-reciter').value;
-    const surah = list[n - 1];
-    audio.src = 'https://cdn.islamic.network/quran/audio-surah/128/' + rec + '/' + n + '.mp3';
-    note.textContent = 'سورة ' + surah.name + ' — ' + ar(surah.ayahs.length) + ' آية';
+  if (!quranCache) quranCache = await loadQuran();
+  const data = await loadReciters();
+  const all = data.reciters || [];
+  let filter = '';
+
+  const recRow = (r, on) => {
+    const fav = favRecs().indexOf(r.i) >= 0;
+    return '<div class="rec' + (on ? ' on' : '') + '">' +
+      '<button class="rec-main" data-rec="' + r.i + '">' +
+        '<span class="rec-av">' + esc(String(r.n || '?').trim().charAt(0)) + '</span>' +
+        '<span class="rec-tx"><b>' + esc(r.n) + '</b><span>' + esc(r.m) + '</span></span>' +
+      '</button>' +
+      '<button class="rec-star' + (fav ? ' on' : '') + '" data-fav="' + r.i + '" aria-label="' + (fav ? 'إزالة من المفضّلين' : 'إضافة إلى المفضّلين') + '">' + icon('star') + '</button>' +
+    '</div>';
   };
-  document.getElementById('l-surah').addEventListener('change', pick);
-  document.getElementById('l-reciter').addEventListener('change', pick);
-  pick();
+
+  const paint = () => {
+    const q = norm(filter);
+    const favs = favRecs();
+    const favList = all.filter((r) => favs.indexOf(r.i) >= 0);
+    const shown = all.filter((r) => !q || norm(r.n).indexOf(q) >= 0 || norm(r.m).indexOf(q) >= 0);
+    const cur = player.current;
+    view.innerHTML = '<div id="lw">' +
+      '<div class="section-head"><h2>الاستماع للمصحف</h2><p>' + (all.length
+        ? ar(all.length) + ' قارئًا · تلاوة كاملة لكل سورة'
+        : 'جارٍ تحميل قائمة القرّاء…') + '</p></div>' +
+      '<div class="search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>' +
+        '<input id="rec-q" type="search" placeholder="ابحث باسم القارئ أو الرواية" value="' + esc(filter) + '"></div>' +
+      (favList.length ? '<div class="chips">' + favList.map((r) => '<button class="chip" data-rec="' + r.i + '">' + esc(r.n) + '</button>').join('') + '</div>' : '') +
+      (cur ? '<button class="rec-now" id="rec-now"><span class="rn-dot"></span><span>يُشغّل الآن: ' + esc(cur.title) + ' — ' + esc(cur.sub || '') + '</span></button>' : '') +
+      '<div class="rec-list">' + shown.map((r) => recRow(r, cur && cur.rec === r.i)).join('') + '</div>' +
+      (shown.length ? '' : '<div class="note" style="margin-top:16px">لا يوجد قارئ بهذا الاسم. جرّب اسمًا آخر.</div>') +
+      '<div class="note" style="margin-top:14px">التلاوات من mp3quran.net وتحتاج اتصالًا بالإنترنت. أضف قرّاءك إلى المفضّلين للوصول السريع.</div>' +
+      '</div>';
+    const w = document.getElementById('lw');
+    const input = document.getElementById('rec-q');
+    input.addEventListener('input', (e) => {
+      filter = e.target.value;
+      paint();
+      const i2 = document.getElementById('rec-q');
+      i2.focus(); i2.setSelectionRange(filter.length, filter.length);
+    });
+    w.addEventListener('click', async (e) => {
+      const star = e.target.closest('[data-fav]');
+      if (star) {
+        const id = +star.dataset.fav;
+        const favs2 = favRecs().slice();
+        const at = favs2.indexOf(id);
+        if (at >= 0) favs2.splice(at, 1); else favs2.push(id);
+        settings.favReciters = favs2;
+        await saveSettings();
+        toast(at >= 0 ? 'أُزيل من المفضّلين' : 'أُضيف إلى المفضّلين');
+        paint();
+        return;
+      }
+      if (e.target.closest('#rec-now')) { openNowPlaying(); return; }
+      const rec = e.target.closest('[data-rec]');
+      if (rec) {
+        const r = all.find((x) => x.i === +rec.dataset.rec);
+        if (r) openReciterSheet(r);
+      }
+    });
+  };
+  paint();
 }
 
 async function viewLibrary() {
