@@ -2,8 +2,11 @@ import * as store from './db.js';
 import { loadQuran, loadAdhkar, verseOfDay, pickDhikrCategory, buildPages, loadMushaf } from './data.js';
 import * as P from './prayer.js';
 
-const VERSION = '2.4.2';
-const BUILD = '2026-12-09 · 17:40';
+let TAFSIRS = [];
+let tafsirCache = new Map();
+
+const VERSION = '2.5.0';
+const BUILD = '2026-12-09 · 17:45';
 const STAGE = 'المرحلة الأولى';
 
 const view = document.getElementById('view');
@@ -674,6 +677,7 @@ function ayahSheet(surah, ayah) {
     '<button class="item" data-act="copy-ref">نسخ مع المرجع</button>' +
     '<button class="item" data-act="share">مشاركة</button>' +
     '<button class="item" data-act="image">مشاركة كصورة</button>' +
+    '<button class="item" data-act="tafsir">تفسير هذه الآية</button>' +
     '<button class="item" data-act="listen">استماع للآية</button>' +
     '<button class="item" data-act="note">' + (noteText ? 'تعديل الملاحظة' : 'إضافة ملاحظة') + '</button>' +
     '<button class="item" data-act="mark">تعيين موضع القراءة هنا</button>' +
@@ -685,6 +689,7 @@ function ayahSheet(surah, ayah) {
     else if (act === 'copy-ref') await copyText(ayah.t + ' ﴿' + ref + '﴾');
     else if (act === 'share') await shareText(ayah.t + ' ﴿' + ref + '﴾');
     else if (act === 'mark') { state.lastRead = { surah: surah.n, ayah: ayah.n, at: Date.now() }; await saveState(); toast('تم تعيين موضع القراءة'); }
+    else if (act === 'tafsir') { ayahTafsirSheet(surah, ayah); return; }
     else if (act === 'listen') { playAyahAudio(surah, ayah); closeSheet(); return; }
     else if (act === 'image') { await shareAyahImage(surah, ayah); closeSheet(); return; }
     else if (act === 'note') { editNote(noteKey, noteText); return; }
@@ -696,6 +701,53 @@ function ayahSheet(surah, ayah) {
     }
     closeSheet();
   }));
+}
+
+async function ayahTafsirSheet(surah, ayah) {
+  const books = await loadTafsirs();
+  const list = books.slice(0, 8);
+  let slug = (state.tafsirBook && list.some((b) => b.slug === state.tafsirBook)) ? state.tafsirBook : list[0].slug;
+  openSheet('تفسير الآية ' + ar(ayah.n),
+    '<div class="tf-chips" id="tf-chips">' + list.map((b) =>
+      '<button class="tf-chip' + (b.slug === slug ? ' on' : '') + '" data-slug="' + b.slug + '">' + esc(b.name) + '</button>').join('') + '</div>' +
+    '<div class="reader-card" style="margin:10px 0 0"><div class="quran-ayah">' + esc(ayah.t) + ' <span class="rosette">' + ar(ayah.n) + '</span></div>' +
+      '<div class="note">' + esc(surahTitle(surah)) + ' · الصفحة ' + ar(ayah.p) + '</div></div>' +
+    '<div id="tf-out" class="note center" style="padding:18px">جارٍ تحميل التفسير…</div>');
+
+  const out = document.getElementById('tf-out');
+  const load = async (s) => {
+    out.className = 'note center';
+    out.innerHTML = 'جارٍ تحميل التفسير…';
+    try {
+      const key = s + '/' + surah.n;
+      let arr = tafsirCache.get(key);
+      if (!arr) {
+        const res = await fetch('https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/' + s + '/' + surah.n + '.json');
+        if (!res.ok) throw new Error('http ' + res.status);
+        arr = await res.json();
+        tafsirCache.set(key, arr);
+      }
+      const entry = arr[ayah.n - 1];
+      const txt = entry && entry.text ? entry.text : '';
+      const book = list.find((b) => b.slug === s) || books.find((b) => b.slug === s);
+      out.className = '';
+      out.innerHTML = (txt ? '<div class="tafsir-text" style="margin-top:12px">' + esc(txt) + '</div>' : '<div class="note center" style="padding:18px">لا يوجد نص تفسير لهذه الآية في هذا الكتاب.</div>') +
+        '<div class="note" style="margin-top:10px">المصدر: ' + esc(book ? book.name : s) + '</div>' +
+        '<div class="bar" style="margin-top:10px"><a class="btn" href="#/tafsir/' + s + '/' + surah.n + '">اقرأ السورة كاملة في هذا التفسير</a></div>';
+    } catch (e) {
+      out.className = 'note center';
+      out.innerHTML = 'تعذّر تحميل التفسير — تحقق من الاتصال.';
+    }
+  };
+
+  const chips = [...document.querySelectorAll('#tf-chips .tf-chip')];
+  chips.forEach((chip) => chip.addEventListener('click', async () => {
+    slug = chip.dataset.slug;
+    state.tafsirBook = slug; await saveState();
+    chips.forEach((c) => c.classList.toggle('on', c === chip));
+    load(slug);
+  }));
+  load(slug);
 }
 
 async function viewBookmarks() {
