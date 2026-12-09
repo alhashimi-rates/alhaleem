@@ -1,7 +1,9 @@
 name: data
 
-# يولّد ملفات صفحات المصحف (quran-hafs / warsh / qaloon / soosi) من بيانات
-# مجمع الملك فهد لطباعة المصحف الشريف عبر scripts/gen_mushaf.py
+# يولّد ملفات البيانات الكبيرة:
+#  - صفحات المصحف (quran-hafs / warsh / qaloon / soosi) من بيانات مجمع الملك فهد
+#    لطباعة المصحف الشريف عبر scripts/gen_mushaf.py
+#  - ملفات الحديث (hadith-nawawi / bukhari / muslim) عبر scripts/gen_hadith.py
 
 on:
   workflow_dispatch:
@@ -10,6 +12,7 @@ on:
     paths:
       - '.github/workflows/data.yml'
       - 'scripts/gen_mushaf.py'
+      - 'scripts/gen_hadith.py'
 
 permissions:
   contents: write
@@ -23,14 +26,17 @@ jobs:
       - name: Generate mushaf page data
         run: python3 scripts/gen_mushaf.py
 
+      - name: Generate hadith data
+        run: python3 scripts/gen_hadith.py
+
       - name: Commit data files
         run: |
           git config user.name "alhaleem-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add quran-*.json
+          git add quran-*.json hadith-*.json
           if git diff --cached --quiet; then
             echo "no changes"
           else
-            git commit -m "mushaf page data from KFGQPC [skip ci]"
+            git commit -m "generated data: mushaf pages + hadith [skip ci]"
             git push
           fi
