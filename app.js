@@ -205,8 +205,8 @@ async function viewHome() {
 
   view.innerHTML =
     installBarHTML() +
-    '<div class="search"><input id="q" type="search" placeholder="ابحث في المصحف والأذكار والأدوات" autocomplete="off" value="' + esc(searchTerm) + '">' +
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg></div>' +
+    '<div class="search"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>' +
+    '<input id="q" type="search" placeholder="ابحث في المصحف والأذكار والأدوات" autocomplete="off" value="' + esc(searchTerm) + '"></div>' +
     (term
       ? '<div class="section-head"><h2>نتائج البحث</h2><p>' + (results.length ? ar(results.length) + ' نتيجة' : 'لا نتائج') + '</p></div>' +
         '<div class="list">' + results.map((r) => '<a class="item" href="' + r.href + '"><span class="icon-circle ' + (r.ic ? 'ic-' + r.ic : 'ic-green') + '" style="width:40px;height:40px;margin:0"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[r.i] || ICONS.book) + '</svg></span><span style="flex:1"><b style="display:block;font-size:.9rem">' + esc(r.t) + '</b><span class="meta">' + esc(r.d) + '</span></span></a>').join('') + '</div>'
