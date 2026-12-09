@@ -97,3 +97,12 @@ export function buildPages(quran) {
     pagesCache = pages;
     return pages;
 }
+
+const mushafCache = {};
+export function loadMushaf(riwaya) {
+    const r = riwaya || 'hafs';
+    if (!mushafCache[r]) {
+        mushafCache[r] = fetchJSON('quran-' + r + '.json').catch(() => fetchJSON('quran-hafs.json'));
+    }
+    return mushafCache[r];
+}
