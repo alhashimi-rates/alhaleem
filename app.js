@@ -2,7 +2,7 @@ import * as store from './db.js';
 import { loadQuran, loadAdhkar, verseOfDay, pickDhikrCategory, buildPages } from './data.js';
 import * as P from './prayer.js';
 
-const VERSION = '2.1.0';
+const VERSION = '2.1.1';
 const BUILD = '2026-12-09 · 16:41';
 const STAGE = 'المرحلة الأولى';
 
