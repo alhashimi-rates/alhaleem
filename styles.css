@@ -660,3 +660,7 @@ body.sheet-open #mini-player { display: none; }
 .hd-card { margin-bottom: 10px; }
 .hd-num { font-size: .72rem; font-weight: 700; color: var(--gold); margin-bottom: 6px; }
 .hd-text { font-size: 1.02rem; line-height: 2.05; }
+.asm-name { display: block; font-size: .98rem; font-family: "Amiri Quran", "Noto Naskh Arabic", serif; }
+.asm-big { font-family: "Amiri Quran", "Noto Naskh Arabic", serif; font-size: 1.9rem; color: var(--gold); text-align: center; margin-bottom: 10px; }
+.asm-meaning { font-size: 1rem; line-height: 1.9; margin-bottom: 10px; }
+.asm-expl { font-size: .92rem; line-height: 2; color: var(--ink-2); white-space: pre-line; }
