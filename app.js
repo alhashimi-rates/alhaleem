@@ -793,7 +793,7 @@ async function init() {
     if (mq.addEventListener) mq.addEventListener('change', () => settings.theme === 'system' && applySettings());
   }
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; if (parseHash().name === 'home') route(); });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
   if (!location.hash) location.hash = '#/home';
   await route();
 }
