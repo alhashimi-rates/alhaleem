@@ -21,7 +21,7 @@ import urllib.request
 API = 'https://ar.wikisource.org/w/api.php'
 UA = 'alhaleem-app-builder/1.0 (educational app; contact: user)'
 OUT = 'sira.json'
-DELAY = 1.2
+DELAY = 2.0
 
 TEMPLATES = {
     'صل': 'صلى الله عليه وسلم',
@@ -77,11 +77,20 @@ def api(**kw):
 
 
 def wikitext(title):
-    d = api(action='parse', page=title, prop='wikitext')
+    """نص الصفحة الخام عبر action=raw، مع إعادة محاولة وتباعد، ولا يوقف البناء لو فشلت صفحة."""
+    url = 'https://ar.wikisource.org/wiki/' + urllib.parse.quote(title.replace(' ', '_')) + '?action=raw'
+    for attempt in range(4):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': UA})
+            txt = urllib.request.urlopen(req, timeout=120).read().decode('utf-8')
+            time.sleep(DELAY)
+            return txt
+        except Exception as e:
+            print('retry', attempt + 1, title, e)
+            time.sleep(4 * (attempt + 1))
+    print('skip page:', title)
     time.sleep(DELAY)
-    if 'parse' not in d:
-        return None
-    return d['parse']['wikitext']
+    return None
 
 
 def allpages(prefix):
@@ -135,7 +144,11 @@ def main():
     nid = 0
 
     # ١) سيرة ابن هشام — المجلد الأول
-    pages = [p for p in allpages('سيرة ابن هشام/المجلد الأول/') if p.count('/') == 2]
+    try:
+        pages = [p for p in allpages('سيرة ابن هشام/المجلد الأول/') if p.count('/') == 2]
+    except Exception as e:
+        print('allpages failed, using fallback list:', e)
+        pages = []
     for title in pages:
         body = wikitext(title)
         if not body:
@@ -173,6 +186,8 @@ def main():
         'items': items,
         'note': 'النصوص منقولة كما هي من ويكي مصدر. الفقرة المعلَّمة فيها ذكر ضعف أو إسرائيلية بكلام المصدر نفسه.',
     }
+    if len(items) < 5:
+        raise SystemExit('too few items: ' + str(len(items)))
     with open(OUT, 'w', encoding='utf-8') as f:
         json.dump(payload, f, ensure_ascii=False, separators=(',', ':'))
     print(OUT, len(items), 'items', sum(len(i['paras']) for i in items), 'paragraphs')
