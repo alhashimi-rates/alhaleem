@@ -23,8 +23,9 @@ def build(name, path):
     raw = json.loads(urllib.request.urlopen(req, timeout=180).read().decode('utf-8-sig'))
     pages = {}
     for row in raw:
+        surah = row.get('sora') or row.get('sura_no')
         pages.setdefault(str(row['page']), []).append(
-            [row['sora'], row['aya_no'], row['line_start'], row['line_end'], row['aya_text']]
+            [surah, row['aya_no'], row['line_start'], row['line_end'], row['aya_text']]
         )
     pages = {k: pages[k] for k in sorted(pages, key=int)}
     out = {'e': name, 'pages': pages}
