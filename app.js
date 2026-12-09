@@ -756,7 +756,7 @@ function adhkarProgress() {
 }
 
 /* ---------- شاشة الذكر ---------- */
-const DHIKR_SIZES = [24, 28, 32, 36, 42];
+const DHIKR_SIZES = [20, 24, 28, 32, 38];
 
 function speakArabic(text, onend) {
   if (!('speechSynthesis' in window)) { toast('جهازك لا يدعم القراءة الصوتية'); return false; }
@@ -782,48 +782,121 @@ async function viewDhikr(catId) {
   const target = item.repeat || 1;
   const done = Math.min(saved.counts[item.id] || 0, target);
   const quranic = /[﴿﴾]/.test(item.text);
-  const pct = Math.min(100, ((index + (done >= target ? 1 : 0)) / cat.items.length) * 100);
-  const size = settings.dhikrSize || 30;
+  const size = settings.dhikrSize || 24;
+
+  const segs = cat.items.map((it, i) => {
+    const finished = i < index || (i === index && done >= (it.repeat || 1));
+    return '<span class="dk-seg' + (finished ? ' on' : '') + (i === index ? ' cur' : '') + '"></span>';
+  }).join('');
+
+  const beadCount = Math.min(Math.max(target, 1), 24);
+  let beadSvg = '';
+  for (let i = 0; i < beadCount; i++) {
+    beadSvg += '<circle class="dk-bead" r="' + (beadCount > 16 ? 4.5 : 6.5) + '" cx="0" cy="0"></circle>';
+  }
+
+  const mascot =
+    '<svg class="dk-mascot" viewBox="0 0 120 120" aria-hidden="true">' +
+      '<path d="M52 30c-6-10-16-12-22-9 1 9 9 15 19 14z" fill="#5FA84B"/>' +
+      '<path d="M68 30c6-10 16-12 22-9-1 9-9 15-19 14z" fill="#7BC25E"/>' +
+      '<path d="M60 28c0-8 2-14 4-18 3 5 4 11 3 18z" fill="#4E9A3D"/>' +
+      '<ellipse cx="60" cy="72" rx="40" ry="36" fill="#7FC96A"/>' +
+      '<ellipse cx="60" cy="82" rx="30" ry="24" fill="#EAF7DF"/>' +
+      '<path d="M40 56c4-4 9-4 12 0" stroke="#2F5D24" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
+      '<path d="M68 56c4-4 9-4 12 0" stroke="#2F5D24" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
+      '<path d="M50 74c6 7 14 7 20 0" stroke="#2F5D24" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="36" cy="70" r="6" fill="#F7B9C0" opacity=".85"/>' +
+      '<circle cx="84" cy="70" r="6" fill="#F7B9C0" opacity=".85"/>' +
+      '<path d="M52 44l4 6 6-6 6 6 4-6" stroke="#F2C14E" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+    '</svg>';
 
   view.innerHTML =
-    '<div class="dh-head"><a class="dh-back" href="#/adhkar" aria-label="رجوع">→</a>' +
-      '<h1 class="dh-title">' + esc(cat.title) + '</h1>' +
-      '<button class="dh-ab" id="dh-font" aria-label="حجم الخط">أب</button></div>' +
-    '<button class="dh-listen" id="dh-listen"><span class="dh-play" id="dh-playicon">' +
-      '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>' +
-      '</span><span>استماع</span></button>' +
-    '<div class="dh-row">' +
-      '<button class="dh-ico" id="dh-info" aria-label="معلومات">i</button>' +
-      '<button class="dh-ico" id="dh-share" aria-label="مشاركة">' +
-        '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M8 8l4-4 4 4"/><path d="M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/></svg>' +
-      '</button>' +
-      '<button class="dh-restart" id="dh-restart"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4h-4"/></svg> من البداية</button>' +
-      '<span class="dh-pos">الذكر ' + ar(index + 1) + ' من ' + ar(cat.items.length) + '</span></div>' +
-    '<div class="dh-prog"><span style="width:' + pct + '%"></span></div>' +
-    '<div class="dh-card"><div class="dh-text' + (quranic ? ' quranic' : '') + '" id="dh-text" style="font-size:' + size + 'px">' + esc(item.text) + '</div>' +
-      (target > 1 ? '<div class="dh-rep">تُقال ' + ar(target) + ' مرات</div>' : '') + '</div>' +
-    '<div class="dh-counter"><button class="dh-ring' + (done >= target ? ' done' : '') + '" id="dh-tap"><span id="dh-num">' + done + '</span></button>' +
-      '<div class="dh-lbl" id="dh-lbl">' + (done >= target ? 'تم بحمد الله' : 'متابعة') + '</div>' +
-      '<button class="dh-skip" id="dh-skip">تخطي</button></div>';
+    '<div class="dk-screen">' +
+      '<div class="dk-top">' +
+        '<div class="dk-bar">' +
+          '<a class="dk-back" href="#/adhkar" aria-label="رجوع">' +
+            '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="M12 5l7 7-7 7"/></svg>' +
+          '</a>' +
+          '<h1 class="dk-title">' + esc(cat.title) + '</h1>' +
+          '<button class="dk-aa" id="dh-font" aria-label="حجم الخط">Aa</button>' +
+        '</div>' +
+        '<div class="dk-segs">' + segs + '</div>' +
+      '</div>' +
+      '<div class="dk-body">' +
+        '<div class="dk-card">' +
+          '<span class="dk-corner c-tl"></span><span class="dk-corner c-tr"></span>' +
+          '<span class="dk-corner c-bl"></span><span class="dk-corner c-br"></span>' +
+          '<div class="dk-text' + (quranic ? ' quranic' : '') + '" id="dh-text" style="font-size:' + size + 'px">' + esc(item.text) + '</div>' +
+          '<div class="dk-chips">' +
+            '<span class="dk-chip mint">' + (target > 1 ? ar(target) + ' مرات' : 'مرة واحدة') + '</span>' +
+            '<span class="dk-chip">حصن المسلم · باب ' + ar(cat.id) + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="dk-stage">' +
+          '<div class="dk-count"><span class="dk-num" id="dh-num">' + ar(done) + '</span><span class="dk-of">من ' + ar(target) + '</span></div>' +
+          '<svg class="dk-arc" viewBox="0 0 300 132" preserveAspectRatio="none" aria-hidden="true">' +
+            '<path id="dk-path" d="M10,16 Q150,150 290,16" fill="none" stroke="#E0C579" stroke-width="2.2" stroke-linecap="round"/>' +
+            beadSvg +
+          '</svg>' +
+          mascot +
+          '<button class="dk-tapzone" id="dh-tap" aria-label="عدّ الذكر"></button>' +
+        '</div>' +
+        '<div class="dk-actions">' +
+          '<button class="dk-act" id="dh-listen" aria-label="استماع">' +
+            '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" id="dh-playicon"><path d="M8 5.5v13l11-6.5z"/></svg>' +
+          '</button>' +
+          '<button class="dk-act" id="dh-share" aria-label="مشاركة">' +
+            '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M8 8l4-4 4 4"/><path d="M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/></svg>' +
+          '</button>' +
+          '<button class="dk-act" id="dh-info" aria-label="معلومات">i</button>' +
+          '<button class="dk-act" id="dh-restart" aria-label="من البداية">' +
+            '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4h-4"/></svg>' +
+          '</button>' +
+          '<button class="dk-act wide" id="dh-skip">تخطي</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+
+  const pathEl = document.getElementById('dk-path');
+  if (pathEl && pathEl.getTotalLength) {
+    const L = pathEl.getTotalLength();
+    const beads = [...document.querySelectorAll('.dk-bead')];
+    beads.forEach((b, i) => {
+      const t = beads.length === 1 ? 0.5 : i / (beads.length - 1);
+      const pt = pathEl.getPointAtLength(L * t);
+      b.setAttribute('cx', pt.x.toFixed(1));
+      b.setAttribute('cy', pt.y.toFixed(1));
+      if ((i + 1) * target / beads.length <= done) b.classList.add('on');
+    });
+  }
+
+  const paint = (n) => {
+    document.getElementById('dh-num').textContent = ar(n);
+    const beads = [...document.querySelectorAll('.dk-bead')];
+    beads.forEach((b, i) => {
+      if ((i + 1) * target / beads.length <= n) b.classList.add('on');
+      else b.classList.remove('on');
+    });
+  };
 
   const goTo = async (i) => {
     const p = adhkarProgress();
     p[cat.id] = Object.assign({ counts: {} }, p[cat.id] || {}, { index: i });
     await saveState(); route();
   };
-  const tap = document.getElementById('dh-tap');
-  tap.addEventListener('click', async () => {
+
+  document.getElementById('dh-tap').addEventListener('click', async () => {
     const p = adhkarProgress();
     const cur = p[cat.id] || { index, counts: {} };
     const n = Math.min((cur.counts[item.id] || 0) + 1, target);
     cur.counts[item.id] = n; cur.index = index; p[cat.id] = cur;
     await saveState();
-    document.getElementById('dh-num').textContent = n;
-    if (navigator.vibrate) navigator.vibrate(18);
+    paint(n);
+    if (navigator.vibrate) navigator.vibrate(16);
     if (n >= target) {
-      tap.classList.add('done');
-      document.getElementById('dh-lbl').textContent = 'تم بحمد الله';
-      if (index < cat.items.length - 1) setTimeout(() => goTo(index + 1), 650);
+      const seg = document.querySelectorAll('.dk-seg')[index];
+      if (seg) seg.classList.add('on');
+      if (index < cat.items.length - 1) setTimeout(() => goTo(index + 1), 700);
       else toast('أتممت ' + cat.title + ' بحمد الله');
     }
   });
@@ -836,7 +909,7 @@ async function viewDhikr(catId) {
     await saveState(); toast('بدأت الباب من جديد'); route();
   });
   document.getElementById('dh-font').addEventListener('click', async () => {
-    const i = DHIKR_SIZES.indexOf(settings.dhikrSize || 30);
+    const i = DHIKR_SIZES.indexOf(settings.dhikrSize || 26);
     settings.dhikrSize = DHIKR_SIZES[(i + 1) % DHIKR_SIZES.length];
     await saveSettings();
     document.getElementById('dh-text').style.fontSize = settings.dhikrSize + 'px';
@@ -851,15 +924,15 @@ async function viewDhikr(catId) {
       '<div class="item"><span style="flex:1"><b>عدد الأذكار</b><span class="meta">' + ar(cat.items.length) + ' ذكرًا في الباب</span></span></div>' +
       '<div class="item"><span style="flex:1"><b>ما أتممته اليوم</b><span class="meta">' + ar(finished) + ' من ' + ar(cat.items.length) + '</span></span></div>' +
       '<div class="item"><span style="flex:1"><b>التكرار</b><span class="meta">' + (target > 1 ? 'يُقال ' + ar(target) + ' مرات' : 'مرة واحدة') + '</span></span></div>' +
-      '<div class="item"><span style="flex:1"><b>المصدر</b><span class="meta">حصن المسلم — أبواب الأذكار</span></span></div>' +
+      '<div class="item"><span style="flex:1"><b>المصدر</b><span class="meta">حصن المسلم — باب ' + ar(cat.id) + '</span></span></div>' +
       '</div><div class="note" style="margin-top:10px">يُحفظ تقدمك لليوم، ويبدأ من جديد مع يوم جديد.</div>');
   });
   let speaking = false;
   const listenBtn = document.getElementById('dh-listen');
   const playIcon = document.getElementById('dh-playicon');
   const setIcon = (on) => { playIcon.innerHTML = on
-    ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="7" y="5" width="3.6" height="14" rx="1"/><rect x="13.4" y="5" width="3.6" height="14" rx="1"/></svg>'
-    : '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>'; };
+    ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="7" y="5" width="3.6" height="14" rx="1"/><rect x="13.4" y="5" width="3.6" height="14" rx="1"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>'; };
   listenBtn.addEventListener('click', () => {
     if (speaking) { try { speechSynthesis.cancel(); } catch (e) {} speaking = false; setIcon(false); return; }
     speaking = true; setIcon(true);
