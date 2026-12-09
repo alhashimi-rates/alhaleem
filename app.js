@@ -2244,7 +2244,7 @@ async function viewSira() {
   const d = siraCache;
   const groups = (d.books || []).map((b) => ({ b: b, items: d.items.filter((x) => x.book === b.title) })).filter((g) => g.items.length);
   view.innerHTML =
-    '<div class="section-head"><h2>السيرة والصحابة</h2><p>' + ar(d.items.length) + ' بابًا في ' + ar(groups.length) + ' كتابًا</p></div>' +
+    '<div class="section-head"><h2>السيرة والصحابة</h2><p>' + ar(d.items.length) + ' بابًا في ' + (groups.length === 2 ? 'كتابين' : ar(groups.length) + ' كتب') + '</p></div>' +
     '<div class="note" style="margin:0 0 12px">' + esc(d.note || '') + '</div>' +
     groups.map((g) =>
       '<div class="dua-sub">' + esc(g.b.title) + ' · ' + ar(g.items.length) + ' بابًا</div>' +
@@ -2936,4 +2936,4 @@ async function viewLearn() {
     'النص الكامل لكل حديث في بابه داخل قسم الحديث، والرقم المذكور هو رقم الحديث في الطبعة المشحونة مع التطبيق.</p></div>' +
     learnSection('wudu') + learnSection('salah') +
     '<div class="card"><p class="lrn-note">هذا عرضٌ لألفاظ الروايات لا فتوى؛ وما اختلف فيه الفقهاء من التفاصيل فمرجعه إلى أهل العلم.</p></div>';
-                }
+  }
