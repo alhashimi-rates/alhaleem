@@ -612,6 +612,7 @@ html[data-theme="dark"] .dk-top { background: linear-gradient(170deg, #1B3A2D, #
 @keyframes rnpulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 
 .np { text-align: center; }
+body.sheet-open #mini-player { display: none; }
 .np-art { width: 148px; height: 148px; border-radius: 50%; margin: 8px auto 16px; display: grid; place-items: center; color: var(--gold); font-family: "Amiri Quran", "Noto Naskh Arabic", serif; font-size: 3.2rem; background: radial-gradient(circle at 35% 28%, #1E5C50, #0E3B36); box-shadow: 0 12px 30px rgba(14, 59, 54, .22); }
 .np-t b { display: block; font-size: 1.05rem; }
 .np-t span { color: var(--ink-2); font-size: .8rem; }
