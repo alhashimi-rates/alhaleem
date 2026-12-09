@@ -217,7 +217,7 @@ function parseHash() {
 }
 const TAB_OF = { page: 'quran', shelf: 'quran', tasmi: 'home', guide: 'home', tafsir: 'library', home: 'home', prayer: 'home', month: 'home', events: 'home', zakat: 'home', share: 'home', tasbih: 'home',
   quran: 'quran', surah: 'quran', adhkar: 'dua', dhikr: 'dua', dua: 'dua',
-  bookmarks: 'library', library: 'library', listen: 'listen', hadith: 'home', asmaa: 'home', stories: 'home',
+  bookmarks: 'library', library: 'library', listen: 'listen', hadith: 'home', asmaa: 'home', stories: 'home', sira: 'home',
   track: 'home', settings: 'home', about: 'home' };
 function setActiveTab(name) {
   const tab = TAB_OF[name] || 'home';
@@ -226,7 +226,7 @@ function setActiveTab(name) {
 const TITLES = { home: 'الأدوات', quran: 'المصحف', surah: 'المصحف', adhkar: 'الأذكار', dhikr: 'الأذكار', prayer: 'مواقيت الصلاة',
   month: 'جدول المواقيت', events: 'المناسبات', zakat: 'الزكاة', share: 'انشر الأجر', tasbih: 'المسبحة',
   track: 'المتابعة', tasmi: 'التسميع', guide: 'دليل الاستخدام', settings: 'الإعدادات', about: 'عن التطبيق', bookmarks: 'المحفوظات',
-  library: 'المكتبة', listen: 'الاستماع', dua: 'الدعاء', hadith: 'الحديث', asmaa: 'أسماء الله الحسنى', stories: 'قصص الأنبياء', page: 'المصحف', shelf: 'رف المصاحف', tafsir: 'كتب التفسير', search: 'البحث في القرآن' };
+  library: 'المكتبة', listen: 'الاستماع', dua: 'الدعاء', hadith: 'الحديث', asmaa: 'أسماء الله الحسنى', stories: 'قصص الأنبياء', sira: 'السيرة والصحابة', page: 'المصحف', shelf: 'رف المصاحف', tafsir: 'كتب التفسير', search: 'البحث في القرآن' };
 
 async function surahFirstPage(n) {
   const q = await loadQuran();
@@ -239,7 +239,7 @@ async function route() {
   clearInterval(tickTimer); tickTimer = null;
   runCleanups();
   closeSheet(); setActiveTab(name); window.scrollTo(0, 0);
-  const SUB = ['dhikr', 'tasbih', 'tasmi', 'guide', 'page', 'surah', 'settings', 'listen', 'dua', 'shelf', 'search', 'hadith', 'asmaa', 'stories'];
+  const SUB = ['dhikr', 'tasbih', 'tasmi', 'guide', 'page', 'surah', 'settings', 'listen', 'dua', 'shelf', 'search', 'hadith', 'asmaa', 'stories', 'sira'];
   document.body.classList.toggle('subpage', SUB.indexOf(name) >= 0);
   try {
     if (name === 'quran') await viewQuran();
@@ -265,6 +265,7 @@ async function route() {
     else if (name === 'hadith') await (param ? (param2 ? viewHadithChapter(param, parseInt(param2, 10)) : viewHadithBook(param)) : viewHadithBooks());
     else if (name === 'asmaa') await (param ? viewAsmaDetail(parseInt(param, 10)) : viewAsmaa());
     else if (name === 'stories') await (param ? viewStory(parseInt(param, 10)) : viewStories());
+    else if (name === 'sira') await (param ? viewSiraItem(parseInt(param, 10)) : viewSira());
     else if (name === 'tasmi') await viewTasmi(param ? parseInt(param, 10) : 0);
     else if (name === 'guide') await viewGuide();
     else if (name === 'tafsir') await (param ? (param2 ? viewTafsirSurah(param, parseInt(param2, 10)) : viewTafsirSurahs(param)) : viewTafsirBooks());
@@ -300,6 +301,7 @@ const SECTIONS = [
   { t: 'الحديث', d: 'الأربعين النووية والصحيحان', href: '#/hadith', ic: 'orange', i: 'book', g: 'worship', words: 'حديث أحاديث بخاري مسلم نووية سنة' },
   { t: 'أسماء الله الحسنى', d: '٩٩ اسمًا بمعانيها', href: '#/asmaa', ic: 'purple', i: 'beads', g: 'worship', words: 'أسماء الله الحسنى تسعة وتسعين' },
   { t: 'قصص الأنبياء', d: 'من «قصص الأنبياء» لابن كثير', href: '#/stories', ic: 'green', i: 'book', g: 'stories', words: 'قصص أنبياء سيرة ابن كثير' },
+  { t: 'السيرة والصحابة', d: 'ابن هشام والبداية والنهاية', href: '#/sira', ic: 'orange', i: 'book', g: 'stories', words: 'سيرة صحابة غزوات خلفاء ابن هشام' },
   { t: 'المسبحة', d: 'عدّاد التسبيح', href: '#/tasbih', ic: 'purple', i: 'beads', g: 'worship', words: 'سبحة تسبيح عدّاد' },
   { t: 'متابعة العبادات', d: 'صلوات وأذكار يومية', href: '#/track', ic: 'pink', i: 'check', g: 'worship', words: 'متابعة صلوات ورد' },
   { t: 'الزكاة', d: 'احسب زكاة مالك', href: '#/zakat', ic: 'green', i: 'coin', g: 'worship', words: 'زكاة مال حساب' },
@@ -2215,6 +2217,66 @@ async function viewDua() {
 
 
 
+
+
+/* ---------- السيرة والصحابة ---------- */
+let siraCache = null;
+async function loadSira() {
+  if (siraCache) return siraCache;
+  const res = await fetch('sira.json');
+  if (!res.ok) throw new Error('http ' + res.status);
+  siraCache = await res.json();
+  return siraCache;
+}
+async function viewSira() {
+  if (!siraCache) {
+    view.innerHTML = '<div class="section-head"><h2>السيرة والصحابة</h2><p>من «سيرة ابن هشام» و«البداية والنهاية»</p></div>' +
+      '<div class="reader-card center"><b>جارٍ التحميل…</b><div class="note" style="margin-top:6px">أول مرة فقط، وبعدها يبقى على جهازك.</div></div>';
+    try { await loadSira(); } catch (e) {
+      view.innerHTML = '<div class="card"><h3>تعذّر تحميل السيرة</h3><p>تحقّق من الاتصال ثم أعد المحاولة.</p><div class="bar" style="margin-top:12px"><button class="btn primary" id="sr-retry">إعادة المحاولة</button><a class="btn" href="#/home">رجوع</a></div></div>';
+      const r = document.getElementById('sr-retry');
+      if (r) r.addEventListener('click', () => viewSira());
+      return;
+    }
+  }
+  const d = siraCache;
+  const groups = (d.books || []).map((b) => ({ b: b, items: d.items.filter((x) => x.book === b.title) })).filter((g) => g.items.length);
+  view.innerHTML =
+    '<div class="section-head"><h2>السيرة والصحابة</h2><p>' + ar(d.items.length) + ' بابًا في ' + ar(groups.length) + ' كتابًا</p></div>' +
+    '<div class="note" style="margin:0 0 12px">' + esc(d.note || '') + '</div>' +
+    groups.map((g) =>
+      '<div class="dua-sub">' + esc(g.b.title) + ' · ' + ar(g.items.length) + ' بابًا</div>' +
+      '<div class="list">' + g.items.map((it) =>
+        '<a class="item" href="#/sira/' + it.id + '"><span class="hd-cnt">' + ar(it.id) + '</span>' +
+        '<span style="flex:1"><b style="display:block;font-size:.9rem">' + esc(it.title) + '</b>' +
+        '<span class="meta">' + ar(it.paras.length) + ' فقرة · ' + esc(it.vol || '') + '</span></span></a>').join('') + '</div>').join('') +
+    '<div class="note" style="margin:16px 0 8px">المصدران في الملكية العامة، والنص منقول كما هو عن ويكي مصدر. الفقرة المعلَّمة بإطار متقطّع فيها ذكر ضعف أو إسرائيلية بكلام المصدر نفسه.</div>';
+}
+async function viewSiraItem(id) {
+  if (!siraCache) {
+    view.innerHTML = '<div class="reader-card center"><b>جارٍ التحميل…</b></div>';
+    try { await loadSira(); } catch (e) {
+      view.innerHTML = '<div class="card"><h3>تعذّر تحميل السيرة</h3><div class="bar" style="margin-top:12px"><a class="btn primary" href="#/sira">رجوع</a></div></div>';
+      return;
+    }
+  }
+  const d = siraCache;
+  const same = d.items.filter((x) => x.book === d.items.find((y) => y.id === id)?.book);
+  const i = same.findIndex((x) => x.id === id);
+  if (i < 0) { view.innerHTML = '<div class="card"><h3>الباب غير موجود</h3><div class="bar" style="margin-top:12px"><a class="btn primary" href="#/sira">كل الأبواب</a></div></div>'; return; }
+  const it = same[i];
+  const prev = same[i - 1], next = same[i + 1];
+  view.innerHTML =
+    '<div class="section-head"><h2>' + esc(it.title) + '</h2><p>' + esc(it.book) + ' · ' + esc(it.vol || '') + '</p></div>' +
+    '<div class="reader-card">' + it.paras.map((p) =>
+      '<div class="story-p' + (p.w ? ' story-warn' : '') + '">' + esc(p.t) + '</div>').join('') + '</div>' +
+    '<div class="bar" style="margin-top:12px">' +
+      (prev ? '<a class="btn" href="#/sira/' + prev.id + '">السابق</a>' : '') +
+      '<a class="btn" href="#/sira">كل الأبواب</a>' +
+      (next ? '<a class="btn" href="#/sira/' + next.id + '">التالي</a>' : '') +
+    '</div>' +
+    '<div class="note" style="margin:16px 0 8px">النص منقول كما هو من «' + esc(it.book) + '» عن ويكي مصدر. الفقرة المعلَّمة فيها تنبيه من المصدر نفسه على ضعف أو إسرائيلية، فخُذها بحذر.</div>';
+}
 
 /* ---------- قصص الأنبياء ---------- */
 let storiesCache = null;
