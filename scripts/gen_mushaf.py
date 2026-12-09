@@ -41,3 +41,18 @@ def build(name, path):
 
 for name, path in SRC.items():
     build(name, path)
+
+
+def build_search_index():
+    """فهرس البحث: نص القرآن بالإملاء الحديث من واجهة alquran.cloud (طبعة quran-simple)."""
+    url = 'https://api.alquran.cloud/v1/quran/quran-simple'
+    req = urllib.request.Request(url, headers={'User-Agent': 'alhaleem-build'})
+    raw = json.loads(urllib.request.urlopen(req, timeout=180).read().decode('utf-8'))
+    suras = raw['data']['surahs']
+    out = {'surahs': [{'n': s['number'], 'a': [a['text'] for a in s['ayahs']]} for s in suras]}
+    with open('quran-search.json', 'w', encoding='utf-8') as fh:
+        json.dump(out, fh, ensure_ascii=False, separators=(',', ':'))
+    print('search index surahs', len(suras), 'ayahs', sum(len(s['a']) for s in out['surahs']))
+
+
+build_search_index()
