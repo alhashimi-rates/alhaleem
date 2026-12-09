@@ -5,8 +5,8 @@ import * as P from './prayer.js';
 let TAFSIRS = [];
 let tafsirCache = new Map();
 
-const VERSION = '2.7.0';
-const BUILD = '2026-12-09 · 18:12';
+const VERSION = '2.8.0';
+const BUILD = '2026-12-09 · 18:20';
 const STAGE = 'المرحلة الأولى';
 
 const view = document.getElementById('view');
@@ -1466,52 +1466,167 @@ async function viewTrack() {
 
 /* ---------- الإعدادات ---------- */
 async function viewSettings() {
-  const themeBtn = (id, label) => '<button class="btn' + (settings.theme === id ? ' primary' : '') + '" data-theme="' + id + '">' + label + '</button>';
-  view.innerHTML = '<div class="section-head"><h2>الإعدادات</h2></div>' +
-    '<div class="note center" id="app-version" style="margin:0 0 10px">النسخة ' + VERSION + ' · ' + BUILD + '</div>' +
-    '<div class="reader-card"><h3 style="font-size:.95rem">المظهر</h3><div class="bar" style="margin:10px 0 0">' + themeBtn('system', 'حسب النظام') + themeBtn('light', 'فاتح') + themeBtn('dark', 'داكن') + '</div></div>' +
-    '<div class="reader-card" style="margin-top:12px"><h3 style="font-size:.95rem">حجم الخط</h3>' +
-    '<label class="field" style="margin-top:10px"><span>خط الواجهة: <b id="fs-val">' + ar(settings.fontSize) + '</b></span><input type="range" id="fs" min="14" max="22" step="1" value="' + settings.fontSize + '"></label>' +
-    '<label class="field" style="margin-bottom:0"><span>خط المصحف: <b id="qfs-val">' + ar(settings.quranSize) + '</b></span><input type="range" id="qfs" min="18" max="44" step="2" value="' + settings.quranSize + '"></label>' +
-    '<div class="verse" style="margin-top:8px">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div></div>' +
-    '<div class="reader-card" style="margin-top:12px"><h3 style="font-size:.95rem">الصلاة</h3>' +
-    '<label class="field" style="margin-top:10px"><span>المدينة</span><select id="city">' + P.CITIES.map((c, i) => '<option value="' + i + '"' + (settings.city.name === c.name ? ' selected' : '') + '>' + esc(c.name) + ' — ' + esc(c.country) + '</option>').join('') + '</select></label>' +
-    '<label class="field"><span>طريقة الحساب</span><select id="method">' + P.METHODS.map((m) => '<option value="' + m.id + '"' + (settings.method === m.id ? ' selected' : '') + '>' + esc(m.label) + '</option>').join('') + '</select></label>' +
-    '<label class="field"><span>مذهب العصر</span><select id="madhhab"><option value="shafi"' + (settings.madhhab === 'shafi' ? ' selected' : '') + '>الشافعي</option><option value="hanafi"' + (settings.madhhab === 'hanafi' ? ' selected' : '') + '>الحنفي</option></select></label>' +
-    '<div class="bar" style="margin:0"><button class="btn" id="locate2">استخدم موقعي الحالي</button></div></div>' +
-    '<div class="reader-card" style="margin-top:12px"><h3 style="font-size:.95rem">التطبيق</h3><div class="list" style="margin-top:10px">' +
-    '<a class="item" href="#/bookmarks"><span>المحفوظات</span><span class="meta">' + ar(state.bookmarks.length) + '</span></a>' +
-    '<a class="item" href="#/about"><span>عن التطبيق والمصادر</span><span>‹</span></a>' +
-    '<button class="item" id="install-btn"><span>تثبيت على الشاشة الرئيسية</span><span>↓</span></button></div>' +
-    '<div class="hr"></div><button class="btn" id="wipe" style="color:#B3261E">مسح كل البيانات</button>' +
-    '<div class="note" style="margin-top:10px">الحليم ' + VERSION + ' · ' + STAGE + ' · يعمل دون إنترنت بعد أول فتح</div></div>';
+  const row = (o) => '<button class="set-row" data-set="' + o.id + '">' +
+    '<span class="set-ic">' + icon(o.i || 'book') + '</span>' +
+    '<span class="set-lb"><b>' + o.t + '</b>' + (o.d ? '<span>' + o.d + '</span>' : '') + '</span>' +
+    (o.v ? '<span class="set-val">' + o.v + '</span>' : '') + '<span class="set-chev">‹</span></button>';
 
-  view.querySelectorAll('[data-theme]').forEach((btn) => btn.addEventListener('click', async () => { settings.theme = btn.dataset.theme; await saveSettings(); route(); }));
-  const fs = document.getElementById('fs');
-  fs.addEventListener('input', () => { document.getElementById('fs-val').textContent = ar(fs.value); settings.fontSize = +fs.value; applySettings(); });
-  fs.addEventListener('change', saveSettings);
-  const qfs = document.getElementById('qfs');
-  qfs.addEventListener('input', () => { document.getElementById('qfs-val').textContent = ar(qfs.value); settings.quranSize = +qfs.value; applySettings(); });
-  qfs.addEventListener('change', saveSettings);
-  document.getElementById('city').addEventListener('change', async (ev) => { settings.city = P.CITIES[+ev.target.value]; await saveSettings(); toast('تم اختيار ' + settings.city.name); });
-  document.getElementById('method').addEventListener('change', async (ev) => { settings.method = ev.target.value; await saveSettings(); toast('تم تغيير طريقة الحساب'); });
-  document.getElementById('madhhab').addEventListener('change', async (ev) => { settings.madhhab = ev.target.value; await saveSettings(); toast('تم تغيير مذهب العصر'); });
-  document.getElementById('locate2').addEventListener('click', locate);
-  document.getElementById('install-btn').addEventListener('click', async () => {
-    if (deferredPrompt) {
-      deferredPrompt.prompt();
-      try { await deferredPrompt.userChoice; } catch (e) {}
-      deferredPrompt = null;
-    } else {
-      openSheet('تثبيت التطبيق', '<p>من قائمة المتصفح ⋮ اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</p><p class="note">إن لم يظهر الخيار، افتح التطبيق في Chrome ثم أعد المحاولة.</p>');
+  const themeName = { system: 'حسب النظام', light: 'فاتح', dark: 'داكن' }[settings.theme] || 'حسب النظام';
+  const methodLabel = (P.METHODS.find((m) => m.id === settings.method) || {}).label || settings.method;
+
+  view.innerHTML =
+    '<a class="back" href="#/home">→ الأدوات</a>' +
+    '<div class="section-head"><h2>إعدادات</h2></div>' +
+    '<div class="set-card">' +
+      row({ id: 'theme', t: 'المظهر', d: 'فاتح أو داكن أو حسب النظام', v: themeName, i: 'moon' }) +
+      row({ id: 'fs', t: 'حجم خط الواجهة', v: ar(settings.fontSize), i: 'book' }) +
+      row({ id: 'qfs', t: 'حجم خط المصحف', v: ar(settings.quranSize), i: 'quran' }) +
+      row({ id: 'dhsize', t: 'حجم خط الأذكار', v: ar(settings.dhikrSize), i: 'beads' }) +
+    '</div>' +
+    '<div class="section-head grp"><h2>الصلاة والمواقيت</h2></div>' +
+    '<div class="set-card">' +
+      row({ id: 'city', t: 'المدينة', v: esc(settings.city.name), i: 'mosque' }) +
+      row({ id: 'method', t: 'طريقة حساب المواقيت', v: esc(methodLabel), i: 'clock' }) +
+      row({ id: 'madhhab', t: 'مذهب العصر', v: settings.madhhab === 'hanafi' ? 'الحنفي' : 'الشافعي', i: 'calendar' }) +
+      row({ id: 'locate', t: 'استخدم موقعي الحالي', d: 'لتحديد المدينة تلقائيًا', i: 'star' }) +
+    '</div>' +
+    '<div class="section-head grp"><h2>الصوت والتنبيهات</h2></div>' +
+    '<div class="set-card">' +
+      row({ id: 'tasbihSound', t: 'صوت عدّاد التسبيح', v: settings.tasbihSound ? 'مُفعّل' : 'متوقف', i: 'beads' }) +
+      row({ id: 'tasbihVibrate', t: 'اهتزاز عند العدّ', v: settings.tasbihVibrate ? 'مُفعّل' : 'متوقف', i: 'check' }) +
+    '</div>' +
+    '<div class="section-head grp"><h2>إدارة التخزين</h2></div>' +
+    '<div class="set-card">' +
+      row({ id: 'storage', t: 'إدارة تخزين التطبيق', d: 'المصحف والأذكار محفوظة على جهازك', i: 'coin' }) +
+      row({ id: 'clearTemp', t: 'مسح الملفات المؤقتة', d: 'لا يمسّ محفوظاتك ولا إعداداتك', i: 'bookmark' }) +
+    '</div>' +
+    '<div class="section-head grp"><h2>حل المشكلات</h2></div>' +
+    '<div class="set-card">' +
+      row({ id: 'fixPages', t: 'إصلاح صفحات المصحف', d: 'يعيد تنزيل بيانات المصحف من جديد', i: 'quran' }) +
+      row({ id: 'restart', t: 'إعادة تشغيل التطبيق', i: 'share' }) +
+      row({ id: 'reset', t: 'إعادة ضبط التطبيق', d: 'حذف كل البيانات والإعدادات', i: 'star' }) +
+    '</div>' +
+    '<div class="section-head grp"><h2>أخرى</h2></div>' +
+    '<div class="set-card">' +
+      row({ id: 'guide', t: 'دليل استخدام التطبيق', i: 'book' }) +
+      row({ id: 'about', t: 'عن التطبيق والمصادر', v: 'النسخة ' + VERSION, i: 'beads' }) +
+      row({ id: 'install', t: 'تثبيت على الشاشة الرئيسية', i: 'star' }) +
+    '</div>' +
+    '<div class="note center" style="margin:18px 0 8px">الحليم ' + VERSION + ' · ' + BUILD + '</div>';
+
+  const pick = (title, options, current, onPick) => {
+    openSheet(title, '<div class="list">' + options.map((o) => '<button class="item" data-pick="' + o.id + '">' +
+      '<span class="t"><b>' + esc(o.label) + '</b>' + (o.d ? '<span class="meta">' + esc(o.d) + '</span>' : '') + '</span>' +
+      (String(current) === String(o.id) ? '<span class="set-val">✓</span>' : '') + '</button>').join('') + '</div>');
+    sheetBody.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', async () => {
+      await onPick(b.dataset.pick);
+      closeSheet();
+    }));
+  };
+
+  const slider = (title, key, min, max, step, unit) => {
+    openSheet(title, '<div class="reader-card"><div class="verse" style="font-size:' + settings[key] + 'px">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>' +
+      '<label class="field" style="margin-top:12px"><span>الحجم: <b id="sl-val">' + ar(settings[key]) + '</b>' + (unit || '') + '</span>' +
+      '<input type="range" id="sl" min="' + min + '" max="' + max + '" step="' + step + '" value="' + settings[key] + '"></label></div>');
+    const sl = document.getElementById('sl');
+    sl.addEventListener('input', () => { settings[key] = +sl.value; document.getElementById('sl-val').textContent = ar(sl.value); applySettings(); });
+    sl.addEventListener('change', async () => { await saveSettings(); });
+  };
+
+  view.querySelectorAll('[data-set]').forEach((btn) => btn.addEventListener('click', async () => {
+    const id = btn.dataset.set;
+    if (id === 'theme') {
+      pick('المظهر', [{ id: 'system', label: 'حسب النظام' }, { id: 'light', label: 'فاتح' }, { id: 'dark', label: 'داكن' }], settings.theme, async (v) => {
+        settings.theme = v; await saveSettings(); applySettings(); route();
+      });
+    } else if (id === 'fs') slider('حجم خط الواجهة', 'fontSize', 14, 22, 1, 'px');
+    else if (id === 'qfs') slider('حجم خط المصحف', 'quranSize', 18, 44, 2, 'px');
+    else if (id === 'dhsize') slider('حجم خط الأذكار', 'dhikrSize', 20, 40, 2, 'px');
+    else if (id === 'city') {
+      pick('المدينة', P.CITIES.map((c, i) => ({ id: i, label: c.name, d: c.country })), P.CITIES.findIndex((c) => c.name === settings.city.name), async (v) => {
+        settings.city = P.CITIES[+v]; await saveSettings(); route(); toast('تم اختيار ' + settings.city.name);
+      });
+    } else if (id === 'method') {
+      pick('طريقة الحساب', P.METHODS.map((m) => ({ id: m.id, label: m.label })), settings.method, async (v) => {
+        settings.method = v; await saveSettings(); route(); toast('تم تغيير طريقة الحساب');
+      });
+    } else if (id === 'madhhab') {
+      pick('مذهب العصر', [{ id: 'shafi', label: 'الشافعي' }, { id: 'hanafi', label: 'الحنفي' }], settings.madhhab, async (v) => {
+        settings.madhhab = v; await saveSettings(); route(); toast('تم تغيير مذهب العصر');
+      });
+    } else if (id === 'locate') { locate(); }
+    else if (id === 'tasbihSound') { settings.tasbihSound = !settings.tasbihSound; await saveSettings(); route(); }
+    else if (id === 'tasbihVibrate') { settings.tasbihVibrate = !settings.tasbihVibrate; await saveSettings(); route(); }
+    else if (id === 'storage') {
+      let usage = '—', quota = '—';
+      try {
+        const est = await navigator.storage.estimate();
+        usage = (est.usage / 1048576).toFixed(1); quota = (est.quota / 1048576).toFixed(0);
+      } catch (e) {}
+      openSheet('إدارة تخزين التطبيق',
+        '<div class="reader-card"><b>المستخدم على جهازك</b><div class="note">' + ar(usage) + ' ميجابايت من أصل ' + ar(quota) + ' ميجابايت متاحة للمتصفح.</div>' +
+        '<div class="note" style="margin-top:8px">يشمل بيانات المصحف والأذكار وملفات التطبيق المحفوظة للعمل دون إنترنت.</div>' +
+        '<div class="bar" style="margin-top:12px"><button class="btn" id="st-clear">مسح الملفات المؤقتة</button></div></div>');
+      document.getElementById('st-clear').addEventListener('click', async () => {
+        await clearTempFiles();
+        closeSheet();
+      });
+    } else if (id === 'clearTemp') { await clearTempFiles(); }
+    else if (id === 'fixPages') {
+      openSheet('إصلاح صفحات المصحف', '<p>سيُعاد تنزيل بيانات المصحف من جديد عند فتحه. محفوظاتك وموضع قراءتك لن تتأثر.</p>' +
+        '<div class="bar" style="margin-top:12px"><button class="btn" id="fx-no">إلغاء</button><button class="btn primary" id="fx-yes">أصلح الآن</button></div>');
+      document.getElementById('fx-no').addEventListener('click', closeSheet);
+      document.getElementById('fx-yes').addEventListener('click', async () => {
+        try {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+          if (window.indexedDB && indexedDB.databases) {
+            const dbs = await indexedDB.databases();
+            await Promise.all(dbs.filter((d) => d.name).map((d) => new Promise((res) => {
+              const rq = indexedDB.deleteDatabase(d.name); rq.onsuccess = rq.onerror = rq.onblocked = () => res();
+            })));
+          }
+        } catch (e) {}
+        toast('تم الإصلاح، سيُعاد التحميل');
+        setTimeout(() => location.reload(), 900);
+      });
+    } else if (id === 'restart') {
+      toast('جارٍ إعادة التشغيل');
+      setTimeout(() => location.reload(), 400);
+    } else if (id === 'reset') {
+      openSheet('إعادة ضبط التطبيق', '<p>سيُحذف موضع القراءة والمحفوظات وسجل الصلوات وعدّاد الأذكار والإعدادات. لا يمكن التراجع.</p>' +
+        '<div class="bar" style="margin-top:12px"><button class="btn" id="wipe-no">إلغاء</button><button class="btn primary" id="wipe-yes" style="background:#B3261E;border-color:#B3261E">امسح الكل</button></div>');
+      document.getElementById('wipe-no').addEventListener('click', closeSheet);
+      document.getElementById('wipe-yes').addEventListener('click', async () => { await store.clearAll(); location.hash = '#/home'; location.reload(); });
+    } else if (id === 'guide') {
+      openSheet('دليل استخدام التطبيق',
+        '<div class="list">' +
+        '<div class="reader-card"><b>المصحف</b><div class="note">افتح «المصحف» واختر السورة، أو تنقّل بين الصفحات بالسحب. اضغط على أي آية للاستماع أو التفسير أو الحفظ.</div></div>' +
+        '<div class="reader-card"><b>رف المصاحف</b><div class="note">من داخل المصحف اختر الرواية: حفص، ورش، قالون، السوسي.</div></div>' +
+        '<div class="reader-card"><b>الأذكار</b><div class="note">اختر الباب ثم اضغط على الذكر ليعدّ لك التكرار تلقائيًا.</div></div>' +
+        '<div class="reader-card"><b>الاستماع</b><div class="note">اختر القارئ ثم السورة. المشغّل يعمل أثناء تنقلك داخل التطبيق.</div></div>' +
+        '<div class="reader-card"><b>بدون إنترنت</b><div class="note">بعد أول فتح يعمل التطبيق دون اتصال. استخدم «إصلاح صفحات المصحف» لو ظهرت صفحة ناقصة.</div></div>' +
+        '</div>');
+    } else if (id === 'about') { location.hash = '#/about'; }
+    else if (id === 'install') {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        try { await deferredPrompt.userChoice; } catch (e) {}
+        deferredPrompt = null;
+      } else {
+        openSheet('تثبيت التطبيق', '<p>من قائمة المتصفح ⋮ اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</p><p class="note">إن لم يظهر الخيار، افتح التطبيق في Chrome ثم أعد المحاولة.</p>');
+      }
     }
-  });
-  document.getElementById('wipe').addEventListener('click', () => {
-    openSheet('مسح كل البيانات', '<p>سيُحذف موضع القراءة والمحفوظات وسجل الصلوات وعدّاد الأذكار والإعدادات. لا يمكن التراجع.</p>' +
-      '<div class="bar" style="margin-top:12px"><button class="btn" id="wipe-no">إلغاء</button><button class="btn primary" id="wipe-yes" style="background:#B3261E;border-color:#B3261E">امسح</button></div>');
-    document.getElementById('wipe-no').addEventListener('click', closeSheet);
-    document.getElementById('wipe-yes').addEventListener('click', async () => { await store.clearAll(); location.hash = '#/home'; location.reload(); });
-  });
+  }));
+}
+
+async function clearTempFiles() {
+  try {
+    const keys = await caches.keys();
+    const keep = [];
+    await Promise.all(keys.map((k) => (k.indexOf('alhaleem') === 0 ? keep.push(k) : caches.delete(k))));
+  } catch (e) {}
+  toast('تم مسح الملفات المؤقتة');
 }
 
 /* ---------- عن التطبيق ---------- */
