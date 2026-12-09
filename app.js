@@ -212,7 +212,7 @@ function setActiveTab(name) {
 const TITLES = { home: 'الأدوات', quran: 'المصحف', surah: 'المصحف', adhkar: 'الأذكار', dhikr: 'الأذكار', prayer: 'مواقيت الصلاة',
   month: 'جدول المواقيت', events: 'المناسبات', zakat: 'الزكاة', share: 'انشر الأجر', tasbih: 'المسبحة',
   track: 'المتابعة', tasmi: 'التسميع', guide: 'دليل الاستخدام', settings: 'الإعدادات', about: 'عن التطبيق', bookmarks: 'المحفوظات',
-  library: 'المكتبة', listen: 'الاستماع', dua: 'الدعاء', page: 'المصحف', shelf: 'رف المصاحف', tafsir: 'كتب التفسير' };
+  library: 'المكتبة', listen: 'الاستماع', dua: 'الدعاء', page: 'المصحف', shelf: 'رف المصاحف', tafsir: 'كتب التفسير', search: 'البحث في القرآن' };
 
 async function surahFirstPage(n) {
   const q = await loadQuran();
@@ -225,13 +225,14 @@ async function route() {
   clearInterval(tickTimer); tickTimer = null;
   runCleanups();
   closeSheet(); setActiveTab(name); window.scrollTo(0, 0);
-  const SUB = ['dhikr', 'tasbih', 'tasmi', 'guide', 'page', 'surah', 'settings', 'listen', 'dua', 'shelf'];
+  const SUB = ['dhikr', 'tasbih', 'tasmi', 'guide', 'page', 'surah', 'settings', 'listen', 'dua', 'shelf', 'search'];
   document.body.classList.toggle('subpage', SUB.indexOf(name) >= 0);
   try {
     if (name === 'quran') await viewQuran();
     else if (name === 'surah') await viewPage(await surahFirstPage(parseInt(param, 10)));
     else if (name === 'page') await viewPage(parseInt(param, 10));
     else if (name === 'shelf') await viewShelf();
+    else if (name === 'search') await viewSearch();
     else if (name === 'adhkar') await viewAdhkar();
     else if (name === 'dhikr') await viewDhikr(parseInt(param, 10));
     else if (name === 'prayer') await viewPrayer();
@@ -783,6 +784,9 @@ async function viewDhikr(catId) {
   const done = Math.min(saved.counts[item.id] || 0, target);
   const quranic = /[﴿﴾]/.test(item.text);
   const size = settings.dhikrSize || 24;
+  const names = String(item.src || '').match(/البخاري|مسلم|أبو داود|الترمذي|النسائي|ابن ماجه|أحمد|الحاكم|مالك|البيهقي|الطبراني|ابن السني|ابن حبان|الدارمي|عبد الرزاق/g) || [];
+  const uniq = [...new Set(names)].slice(0, 2);
+  const srcChip = uniq.length ? 'رواه ' + uniq.join(' و') : '';
 
   const segs = cat.items.map((it, i) => {
     const finished = i < index || (i === index && done >= (it.repeat || 1));
@@ -829,6 +833,7 @@ async function viewDhikr(catId) {
           '<div class="dk-text' + (quranic ? ' quranic' : '') + '" id="dh-text" style="font-size:' + size + 'px">' + esc(item.text) + '</div>' +
           '<div class="dk-chips">' +
             '<span class="dk-chip mint">' + (target > 1 ? ar(target) + ' مرات' : 'مرة واحدة') + '</span>' +
+            (srcChip ? '<span class="dk-chip src">' + esc(srcChip) + '</span>' : '') +
             '<span class="dk-chip">حصن المسلم · باب ' + ar(cat.id) + '</span>' +
           '</div>' +
         '</div>' +
@@ -925,6 +930,7 @@ async function viewDhikr(catId) {
       '<div class="item"><span style="flex:1"><b>ما أتممته اليوم</b><span class="meta">' + ar(finished) + ' من ' + ar(cat.items.length) + '</span></span></div>' +
       '<div class="item"><span style="flex:1"><b>التكرار</b><span class="meta">' + (target > 1 ? 'يُقال ' + ar(target) + ' مرات' : 'مرة واحدة') + '</span></span></div>' +
       '<div class="item"><span style="flex:1"><b>المصدر</b><span class="meta">حصن المسلم — باب ' + ar(cat.id) + '</span></span></div>' +
+      (item.src ? '<div class="item"><span style="flex:1"><b>التخريج</b><span class="meta" style="line-height:1.9">' + esc(item.src) + '</span></span></div>' : '') +
       '</div><div class="note" style="margin-top:10px">يُحفظ تقدمك لليوم، ويبدأ من جديد مع يوم جديد.</div>');
   });
   let speaking = false;
@@ -940,6 +946,81 @@ async function viewDhikr(catId) {
     if (!started) { speaking = false; setIcon(false); }
   });
   runCleanup(() => { try { if (speaking) speechSynthesis.cancel(); } catch (e) {} });
+}
+
+/* ---------- البحث في نص القرآن ---------- */
+let qSearchTerm = '';
+let qIndexCache = null;
+
+function qIndex(q) {
+  if (qIndexCache) return qIndexCache;
+  qIndexCache = [];
+  for (const s of q.surahs) {
+    for (const a of s.ayahs) {
+      qIndexCache.push({ s: s.n, name: s.name, n: a.n, t: a.t, nt: norm(a.t), p: a.p });
+    }
+  }
+  return qIndexCache;
+}
+
+function hlWords(text, term) {
+  const parts = String(term).split(' ').filter((w) => w.length > 2);
+  return String(text).split(/(\s+)/).map((w) => {
+    if (!w.trim()) return w;
+    const nw = norm(w);
+    return parts.some((p) => nw.indexOf(p) >= 0) ? '<mark>' + esc(w) + '</mark>' : esc(w);
+  }).join('');
+}
+
+async function viewSearch() {
+  const q = await loadQuran();
+  view.innerHTML =
+    '<div class="qs-head">' +
+      '<a class="qs-back" href="#/quran" aria-label="رجوع">' +
+        '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="M12 5l7 7-7 7"/></svg>' +
+      '</a>' +
+      '<div class="search" style="flex:1;margin:0">' +
+        '<input id="qs" type="search" placeholder="ابحث في نص القرآن" autocomplete="off" value="' + esc(qSearchTerm) + '">' +
+        '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>' +
+      '</div>' +
+    '</div>' +
+    '<div id="qs-body"></div>';
+
+  const input = document.getElementById('qs');
+  const body = document.getElementById('qs-body');
+  const idx = qIndex(q);
+
+  const render = () => {
+    const raw = input.value.trim();
+    qSearchTerm = raw;
+    const term = norm(raw);
+    if (term.length < 2) {
+      body.innerHTML = '<div class="note center" style="padding:28px">اكتب حرفين على الأقل للبحث في نص القرآن.</div>';
+      return;
+    }
+    const hits = [];
+    for (let i = 0; i < idx.length; i++) {
+      if (idx[i].nt.indexOf(term) >= 0) { hits.push(idx[i]); if (hits.length >= 80) break; }
+    }
+    if (!hits.length) {
+      body.innerHTML = '<div class="note center" style="padding:28px">لا توجد آية فيها «' + esc(raw) + '». جرّب كلمة أخرى.</div>';
+      return;
+    }
+    const surahs = new Set(hits.map((h) => h.s)).size;
+    body.innerHTML = '<div class="qs-meta">' + (hits.length >= 80 ? 'أول ' + ar(80) + ' نتيجة' : ar(hits.length) + ' نتيجة') + ' في ' + ar(surahs) + ' سورة' +
+      (hits.length >= 80 ? ' — اكتب كلمة أدق لتضييق البحث' : '') + '</div>' +
+      '<div class="list">' + hits.map((h) =>
+        '<a class="item qs-hit" href="#/page/' + h.p + '">' +
+          '<span style="flex:1"><b style="display:block">' + esc(h.name) + ' · آية ' + ar(h.n) + '</b>' +
+          '<span class="qs-t">' + hlWords(h.t, term) + '</span></span>' +
+        '</a>').join('') + '</div>';
+  };
+
+  let t = null;
+  input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(render, 180); });
+  render();
+  if (!qSearchTerm) setTimeout(() => input.focus(), 120);
+  runCleanup(() => clearTimeout(t));
 }
 
 /* ---------- المواقيت ---------- */
