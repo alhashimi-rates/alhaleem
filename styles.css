@@ -145,6 +145,8 @@ html[data-theme="dark"] .ic-yellow { background: #3A3220; }
 
 /* ===== عناوين الأقسام ===== */
 .section-head { margin: 18px 4px 10px; }
+.section-head.grp { margin-top: 22px; }
+.section-head.grp h2 { font-size: .95rem; color: var(--gold); letter-spacing: .2px; }
 .section-head h2 { font-size: 1.05rem; }
 .section-head p { margin: 2px 0 0; color: var(--ink-2); font-size: .78rem; }
 
