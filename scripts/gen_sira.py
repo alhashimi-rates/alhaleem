@@ -75,9 +75,6 @@ BIDAYA = [
     ('الجزء الثامن', 'عبد الله بن عباس'),
     ('الجزء الثامن', 'عبد الله بن عمر'),
     ('الجزء الثامن', 'أنس بن مالك'),
-    ('الجزء الثامن', 'عائشة'),
-    ('الجزء الثامن', 'خديجة'),
-    ('الجزء الثامن', 'فاطمة'),
     ('الجزء التاسع', 'الحسن بن علي'),
     ('الجزء التاسع', 'الحسين بن علي'),
 ]
@@ -199,8 +196,13 @@ def main():
     for vol, name in BIDAYA:
         target = index.get(name)
         if not target:
+            def ok(suf):
+                rest = suf[len(name):].strip()
+                if rest.startswith(('بن ', 'بنت ', 'ابن ', 'ابنة ')):
+                    return False
+                return len(rest) <= 30
             cands = sorted(
-                ((len(suf), t) for suf, t in index.items() if suf.startswith(name)),
+                ((len(suf), t) for suf, t in index.items() if suf.startswith(name) and ok(suf)),
             )
             target = cands[0][1] if cands else None
         if not target:
@@ -210,7 +212,8 @@ def main():
         if not body:
             continue
         paras = paragraphs(body)
-        if not paras:
+        if len(paras) < 3:
+            print('skip (stub):', target)
             continue
         nid += 1
         items.append({'id': nid, 'title': target.split('/')[-1], 'book': 'البداية والنهاية', 'vol': target.split('/')[1], 'paras': paras})
