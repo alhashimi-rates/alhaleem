@@ -2,8 +2,8 @@ import * as store from './db.js';
 import { loadQuran, loadAdhkar, verseOfDay, pickDhikrCategory, buildPages } from './data.js';
 import * as P from './prayer.js';
 
-const VERSION = '2.1.1';
-const BUILD = '2026-12-09 · 16:41';
+const VERSION = '2.1.2';
+const BUILD = '2026-12-09 · 16:49';
 const STAGE = 'المرحلة الأولى';
 
 const view = document.getElementById('view');
@@ -104,9 +104,9 @@ const icon = (name, cls) => `<svg viewBox="0 0 24 24" fill="none" stroke="curren
 function parseHash() {
   const raw = location.hash.replace(/^#\/?/, '');
   const parts = raw.split('/').filter(Boolean);
-  return { name: parts[0] || 'home', param: parts[1] };
+  return { name: parts[0] || 'home', param: parts[1], param2: parts[2] };
 }
-const TAB_OF = { page: 'quran', home: 'home', prayer: 'home', month: 'home', events: 'home', zakat: 'home', share: 'home', tasbih: 'home',
+const TAB_OF = { page: 'quran', tafsir: 'library', home: 'home', prayer: 'home', month: 'home', events: 'home', zakat: 'home', share: 'home', tasbih: 'home',
   quran: 'quran', surah: 'quran', adhkar: 'dua', dhikr: 'dua', dua: 'dua',
   bookmarks: 'library', library: 'library', listen: 'listen',
   track: 'home', settings: 'home', about: 'home' };
@@ -117,7 +117,7 @@ function setActiveTab(name) {
 const TITLES = { home: 'الأدوات', quran: 'المصحف', surah: 'المصحف', adhkar: 'الأذكار', dhikr: 'الأذكار', prayer: 'مواقيت الصلاة',
   month: 'جدول المواقيت', events: 'المناسبات', zakat: 'الزكاة', share: 'انشر الأجر', tasbih: 'المسبحة',
   track: 'المتابعة', settings: 'الإعدادات', about: 'عن التطبيق', bookmarks: 'المحفوظات',
-  library: 'المكتبة', listen: 'الاستماع', dua: 'الدعاء', page: 'المصحف' };
+  library: 'المكتبة', listen: 'الاستماع', dua: 'الدعاء', page: 'المصحف', tafsir: 'كتب التفسير' };
 
 async function surahFirstPage(n) {
   const q = await loadQuran();
@@ -126,7 +126,7 @@ async function surahFirstPage(n) {
 }
 
 async function route() {
-  const { name, param } = parseHash();
+  const { name, param, param2 } = parseHash();
   clearInterval(tickTimer); tickTimer = null;
   closeSheet(); setActiveTab(name); window.scrollTo(0, 0);
   try {
@@ -148,6 +148,7 @@ async function route() {
     else if (name === 'library') await viewLibrary();
     else if (name === 'listen') await viewListen();
     else if (name === 'dua') await viewAdhkar();
+    else if (name === 'tafsir') await (param ? (param2 ? viewTafsirSurah(param, parseInt(param2, 10)) : viewTafsirSurahs(param)) : viewTafsirBooks());
     else await viewHome();
   } catch (err) {
     view.innerHTML = '<div class="card" style="text-align:start"><h3>تعذّر عرض الصفحة</h3><p>' + esc(err && err.message ? err.message : err) + '</p><div class="bar" style="margin-top:12px"><a class="btn primary" href="#/home">الرئيسية</a></div></div>';
@@ -873,6 +874,83 @@ async function viewPage(pageNo) {
   }, { passive: true });
 }
 
+
+/* ---------- التفسير ---------- */
+let TAFSIRS = [];
+const tafsirCache = new Map();
+
+async function loadTafsirs() {
+  if (TAFSIRS.length) return TAFSIRS;
+  const res = await fetch('tafsirs.json?v=9');
+  TAFSIRS = await res.json();
+  return TAFSIRS;
+}
+
+async function viewTafsirBooks() {
+  const books = await loadTafsirs();
+  view.innerHTML =
+    '<a class="back" href="#/library">→ المكتبة</a>' +
+    '<div class="section-head"><h2>كتب التفسير</h2><p>' + ar(books.length) + ' كتابًا — تُفتح وتُقرأ كاملة</p></div>' +
+    '<div class="list">' + books.map((b) =>
+      '<a class="item" href="#/tafsir/' + b.slug + '"><span class="icon-circle ic-green"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H19v3H6.5"/></svg></span>' +
+      '<span style="flex:1"><b style="display:block">' + esc(b.name) + '</b><span class="meta">' + esc(b.author) + '</span></span><span class="chev">‹</span></a>').join('') + '</div>';
+}
+
+async function viewTafsirSurahs(slug) {
+  const books = await loadTafsirs();
+  const book = books.find((b) => b.slug === slug);
+  const q = await loadQuran();
+  if (!book) { view.innerHTML = '<div class="card"><h3>الكتاب غير موجود</h3><a class="btn primary" href="#/tafsir">كتب التفسير</a></div>'; return; }
+  view.innerHTML =
+    '<a class="back" href="#/tafsir">→ كتب التفسير</a>' +
+    '<div class="section-head"><h2>' + esc(book.name) + '</h2><p>' + esc(book.author) + '</p></div>' +
+    '<div class="search"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg><input id="tf-q" type="search" placeholder="ابحث باسم السورة أو رقمها" autocomplete="off"></div>' +
+    '<div class="list" id="tf-surahs">' + q.surahs.map((s) =>
+      '<a class="item" href="#/tafsir/' + slug + '/' + s.n + '" data-name="' + esc(s.name) + '" data-n="' + s.n + '"><span class="num-badge">' + ar(s.n) + '</span><span style="flex:1"><b style="display:block">' + esc(s.name) + '</b><span class="meta">' + typeAr(s.type) + ' · ' + ar(s.count) + ' آية</span></span><span class="chev">‹</span></a>').join('') + '</div>';
+  const input = document.getElementById('tf-q');
+  input.addEventListener('input', () => {
+    const t = norm(input.value);
+    document.querySelectorAll('#tf-surahs .item').forEach((el) => {
+      el.hidden = !!t && !(norm(el.dataset.name).includes(t) || el.dataset.n === t);
+    });
+  });
+}
+
+async function viewTafsirSurah(slug, n) {
+  const books = await loadTafsirs();
+  const book = books.find((b) => b.slug === slug);
+  const q = await loadQuran();
+  const surah = q.surahs.find((s) => s.n === n);
+  if (!book || !surah) { view.innerHTML = '<div class="card"><h3>غير موجود</h3><a class="btn primary" href="#/tafsir">كتب التفسير</a></div>'; return; }
+  view.innerHTML =
+    '<a class="back" href="#/tafsir/' + slug + '">→ ' + esc(book.name) + '</a>' +
+    '<div class="section-head"><h2>' + esc(surah.name) + '</h2><p>' + esc(book.name) + '</p></div>' +
+    '<div class="note center" id="tf-note" style="padding:18px">جارٍ تحميل التفسير…</div><div id="tf-body"></div>';
+  const key = slug + '/' + n;
+  let arr = tafsirCache.get(key);
+  try {
+    if (!arr) {
+      const res = await fetch('https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/' + slug + '/' + n + '.json');
+      if (!res.ok) throw new Error('http ' + res.status);
+      arr = await res.json();
+      tafsirCache.set(key, arr);
+    }
+  } catch (e) {
+    document.getElementById('tf-note').innerHTML = 'تعذّر تحميل التفسير — تحقق من الاتصال ثم <button class="btn" id="tf-retry">أعد المحاولة</button>';
+    const r = document.getElementById('tf-retry');
+    if (r) r.addEventListener('click', () => route());
+    return;
+  }
+  document.getElementById('tf-note').remove();
+  document.getElementById('tf-body').innerHTML = surah.ayahs.map((a, i) => {
+    const t = arr[i] && arr[i].text ? arr[i].text : '';
+    return '<div class="reader-card" style="margin-bottom:12px"><div class="quran-ayah">' + esc(a.t) + ' <span class="rosette">' + ar(a.n) + '</span></div>' +
+      (t ? '<div class="tafsir-text">' + esc(t) + '</div>' : '') + '</div>';
+  }).join('');
+  state.lastRead = { tafsir: slug, surah: n, at: Date.now() };
+  await saveState();
+}
+
 /* ---------- الاستماع ---------- */
 const RECITERS = [
   { id: 'ar.alafasy', name: 'مشاري العفاسي' },
@@ -919,6 +997,8 @@ async function viewLibrary() {
       '<a class="card" href="#/adhkar"><span class="icon-circle ic-blue">' + icon('beads') + '</span><b>الأذكار</b><span class="cta">حصن المسلم كاملًا</span></a>' +
       '<a class="card" href="#/listen"><span class="icon-circle ic-green">' + icon('book') + '</span><b>الاستماع</b><span class="cta">تلاوات القراء</span></a>' +
       '<a class="card" href="#/quran"><span class="icon-circle ic-pink">' + icon('quran') + '</span><b>المصحف</b><span class="cta">١١٤ سورة كاملة</span></a>' +
+      '<a class="card" href="#/tafsir"><span class="icon-circle ic-green">' + icon('book') + '</span><b>كتب التفسير</b><span class="cta">١٠ كتب تُقرأ كاملة</span></a>' +
+      '<a class="card" href="#/bookmarks"><span class="icon-circle ic-purple">' + icon('star') + '</span><b>المحفوظات</b><span class="cta">آيات وصفحات</span></a>' +
     '</div>';
 }
 
