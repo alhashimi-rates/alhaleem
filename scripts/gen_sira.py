@@ -174,10 +174,12 @@ def main():
     for vol, name in BIDAYA:
         target = index.get(name)
         if not target:
-            cands = [t for suf, t in index.items() if suf.startswith(name)]
-            target = cands[0] if len(cands) == 1 else None
+            cands = sorted(
+                ((len(suf), t) for suf, t in index.items() if suf.startswith(name)),
+            )
+            target = cands[0][1] if cands else None
         if not target:
-            print('skip (not found exactly):', name)
+            print('skip (not found):', name)
             continue
         body = wikitext(target)
         if not body:
