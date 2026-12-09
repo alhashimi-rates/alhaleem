@@ -17,7 +17,8 @@ async function loadQuranParts() {
         if (!res.ok) throw new Error('q' + i + '.txt ' + res.status);
         parts.push(new TextDecoder('utf-8').decode(await res.arrayBuffer()));
     }
-    return JSON.parse(parts.join(''));
+    // بعض المحررات تضيف أسطرًا جديدة داخل الملف؛ النص الأصلي بلا أسطر
+    return JSON.parse(parts.join('').replace(/[\r\n]+/g, ''));
 }
 
 export function loadQuran() {
