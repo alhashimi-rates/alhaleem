@@ -21,7 +21,7 @@ import urllib.request
 API = 'https://ar.wikisource.org/w/api.php'
 UA = 'alhaleem-app-builder/1.0 (educational app; contact: user)'
 OUT = 'sira.json'
-DELAY = 2.0
+DELAY = 3.0
 
 TEMPLATES = {
     'صل': 'صلى الله عليه وسلم',
@@ -68,11 +68,13 @@ def api(**kw):
     kw.setdefault('format', 'json')
     kw.setdefault('formatversion', '2')
     req = urllib.request.Request(API + '?' + urllib.parse.urlencode(kw), headers={'User-Agent': UA})
-    for attempt in range(4):
+    for attempt in range(6):
         try:
             return json.loads(urllib.request.urlopen(req, timeout=120).read().decode('utf-8'))
-        except Exception:
-            time.sleep(5 * (attempt + 1))
+        except Exception as e:
+            wait = 15 + 10 * attempt
+            print('api retry', attempt + 1, 'after', wait, 's:', str(e)[:60])
+            time.sleep(wait)
     raise RuntimeError('api failed: ' + str(kw))
 
 
@@ -96,10 +98,14 @@ def wikitext(title):
 def allpages(prefix):
     out, cont = [], None
     while True:
-        kw = dict(action='query', list='allpages', apprefix=prefix, aplimit=200)
+        kw = dict(action='query', list='allpages', apprefix=prefix, aplimit=500)
         if cont:
             kw['apcontinue'] = cont
-        d = api(**kw)
+        try:
+            d = api(**kw)
+        except Exception as e:
+            print('allpages stopped early at', len(out), 'pages:', str(e)[:80])
+            break
         time.sleep(DELAY)
         out += [p['title'] for p in d['query']['allpages']]
         cont = d.get('continue', {}).get('apcontinue')
