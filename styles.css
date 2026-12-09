@@ -496,3 +496,41 @@ body.subpage .app-header { display: none; }
   display: inline-flex; align-items: center; gap: 6px; max-width: 62%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.zen .app-header, body.zen .bottom-bar, body.zen .mushaf-bar, body.zen .mushaf-foot { display: none; }
 body.zen { padding-bottom: 20px; }
+
+/* ===== صفحة المصحف (بيانات مجمع الملك فهد) ===== */
+.mushaf-page { background: #FFFDF7; border: 2px solid var(--gold); border-radius: 14px; padding: 10px 12px 6px;
+  margin-bottom: 10px; box-shadow: var(--shadow); }
+html[data-theme="dark"] .mushaf-page { background: #1B1814; }
+.mp-lines { font-family: "Amiri Quran", "Noto Naskh Arabic", serif; font-size: var(--quran-fs); line-height: 1.95;
+  color: var(--ink); direction: rtl; }
+.mline { text-align: justify; text-align-last: center; min-height: calc(var(--quran-fs) * 1.95); }
+.mline.empty { min-height: calc(var(--quran-fs) * 1.95); }
+.ayah-seg { cursor: pointer; }
+.ayah-seg:active { background: rgba(138,106,47,.12); }
+.rosette { display: inline-flex; align-items: center; justify-content: center; min-width: 1.35em; height: 1.35em;
+  margin: 0 .12em; border: 1.5px solid var(--gold); border-radius: 50%; color: var(--gold);
+  font-family: "Noto Naskh Arabic", serif; font-size: .52em; vertical-align: middle; line-height: 1; }
+.m-surah { text-align: center; margin: 6px 0 4px; font-family: "Amiri Quran", serif; font-size: 1.05em;
+  color: var(--gold); border: 1.5px solid var(--gold); border-radius: 8px; padding: 2px 0; }
+.m-basmala { text-align: center; font-family: "Amiri Quran", serif; font-size: .95em; color: var(--ink); margin-bottom: 4px; }
+.mp-frame-bottom { text-align: center; color: var(--gold); font-size: .72rem; padding-top: 4px; border-top: 1px solid var(--line); margin-top: 4px; }
+
+/* رف المصاحف */
+.shelf { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+.book { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px; text-align: center;
+  font-family: inherit; color: var(--ink); box-shadow: var(--shadow); }
+.book.on { border-color: var(--gold); box-shadow: 0 6px 18px rgba(138,106,47,.18); }
+.book-cover { display: flex; align-items: center; justify-content: center; height: 120px; border-radius: 10px;
+  background: linear-gradient(160deg, #1F4B3F, #0E3B36); color: #E8D3A3; border: 3px solid #C9A961;
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.12); }
+.book-title { font-family: "Amiri Quran", serif; font-size: 1.05rem; padding: 0 6px; }
+.book-name { display: block; font-weight: 800; font-size: .9rem; margin-top: 8px; }
+.book-sub { display: block; color: var(--ink-2); font-size: .74rem; }
+.mp-lines { font-size: 21px; }
+.mp-text { text-align: justify; text-align-last: center; line-height: 2.2; margin: 0 0 4px; }
+.mp-text .rosette { font-size: .62em; min-width: 1.5em; height: 1.5em; }
+.m-surah { border: 0; padding: 0; margin: 6px 0 10px; font-size: 1em; }
+.m-surah .surah-frame { margin: 0; padding: 4px 8px; }
+.m-basmala { line-height: 2.5; margin: 0 0 12px; padding-top: 10px; }
+.mushaf-page .mp-lines { min-height: calc(100vh - 250px); padding-bottom: 8px; }
+.nw { white-space: nowrap; }
