@@ -1,4 +1,4 @@
-const CACHE = 'alhaleem-v20';
+const CACHE = 'alhaleem-v21';
 const ASSETS = [
   'index.html',
   'styles.css',
