@@ -286,13 +286,104 @@ const SECTIONS = [
   { t: 'الزكاة', d: 'احسب زكاة مالك', href: '#/zakat', ic: 'green', i: 'coin', tag: 'prayer', words: 'زكاة مال حساب' },
   { t: 'انشر الأجر', d: 'شارك التطبيق', href: '#/share', ic: 'orange', i: 'share', tag: 'track', words: 'مشاركة نشر أجر' },
 ];
-const FILTERS = [
-  { id: 'all', label: 'الكل' },
-  { id: 'prayer', label: 'الصلاة والوقت' },
-  { id: 'quran', label: 'القرآن' },
-  { id: 'dhikr', label: 'الذكر والدعاء' },
-  { id: 'track', label: 'المتابعة' },
-];
+
+function qiblaBearing(lat, lon) {
+  const K = { lat: 21.4225, lon: 39.8262 };
+  const toRad = (d) => (d * Math.PI) / 180;
+  const p1 = toRad(lat), p2 = toRad(K.lat), dl = toRad(K.lon - lon);
+  const y = Math.sin(dl) * Math.cos(p2);
+  const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371000, toRad = (d) => (d * Math.PI) / 180;
+  const d1 = toRad(lat2 - lat1), d2 = toRad(lon2 - lon1);
+  const a = Math.sin(d1 / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(d2 / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+async function fetchMosques(lat, lon) {
+  const q = '[out:json][timeout:20];(node["amenity"="place_of_worship"]["religion"="muslim"](around:4000,' + lat + ',' + lon + ');way["amenity"="place_of_worship"]["religion"="muslim"](around:4000,' + lat + ',' + lon + '););out center 40;';
+  const hosts = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+  let lastErr = null;
+  for (const host of hosts) {
+    try {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 9000);
+      let res;
+      try { res = await fetch(host + '?data=' + encodeURIComponent(q), { signal: ctl.signal }); }
+      finally { clearTimeout(timer); }
+      if (!res.ok) throw new Error('overpass ' + res.status);
+      const data = await res.json();
+      const list = (data.elements || []).map((e) => {
+        const c = e.center || { lat: e.lat, lon: e.lon };
+        if (!c || !c.lat || !c.lon) return null;
+        return {
+          name: (e.tags && (e.tags.name || e.tags['name:ar'])) || 'مسجد',
+          lat: c.lat, lon: c.lon,
+          dist: haversine(lat, lon, c.lat, c.lon),
+        };
+      }).filter(Boolean).sort((a, b) => a.dist - b.dist);
+      if (list.length) return list;
+      lastErr = new Error('empty');
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error('overpass failed');
+}
+
+function qiblaCardHTML() {
+  return '<div class="qibla-card"><div class="qb-head"><b>القبلة والمساجد</b>' +
+    '<span class="qb-live"><i></i> مباشر</span>' +
+    '<button class="qb-link" id="qb-open">التفاصيل ‹</button></div>' +
+    '<div class="qb-map" id="qb-map"></div>' +
+    '<div class="qb-chips"><span class="qb-chip" id="qb-bearing">—</span>' +
+    '<span class="qb-chip" id="qb-near">جارٍ تحديد المساجد…</span></div></div>';
+}
+
+async function initQibla() {
+  const mapEl = document.getElementById('qb-map');
+  if (!mapEl) return;
+  const city = settings.city || P.CITIES[0];
+  const bearing = qiblaBearing(city.lat, city.lon);
+  const bEl = document.getElementById('qb-bearing');
+  if (bEl) bEl.innerHTML = Math.round(bearing) + '° <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20V5"/><path d="M6 11l6-6 6 6"/></svg>';
+
+  let map = null;
+  if (window.L) {
+    try {
+      map = L.map(mapEl, { zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false, keyboard: false }).setView([city.lat, city.lon], 14);
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(map);
+      L.circleMarker([city.lat, city.lon], { radius: 8, color: '#fff', weight: 3, fillColor: '#8A6A2F', fillOpacity: 1 }).addTo(map);
+      const rad = (bearing - 90) * Math.PI / 180;
+      const end = [city.lat + Math.cos(rad) * 0.012, city.lon + Math.sin(rad) * 0.012];
+      L.polyline([[city.lat, city.lon], end], { color: '#D9A73A', weight: 4 }).addTo(map);
+      setTimeout(() => { try { map.invalidateSize(); } catch (e) {} }, 300);
+    } catch (e) { map = null; }
+  }
+  if (!map) {
+    mapEl.innerHTML = '<div class="qb-fallback"><svg viewBox="0 0 100 100" width="120" height="120">' +
+      '<circle cx="50" cy="50" r="46" fill="none" stroke="var(--line)" stroke-width="2"/>' +
+      '<g transform="rotate(' + bearing + ' 50 50)"><path d="M50 12 L56 44 L50 38 L44 44 Z" fill="var(--gold)"/></g>' +
+      '<circle cx="50" cy="50" r="5" fill="var(--gold)"/></svg>' +
+      '<div class="note">اتجاه القبلة من ' + esc(city.name) + ': ' + Math.round(bearing) + '° من الشمال</div></div>';
+  }
+
+  let mosques = [];
+  try {
+    mosques = await fetchMosques(city.lat, city.lon);
+    const near = document.getElementById('qb-near');
+    if (near) near.textContent = mosques.length
+      ? (mosques[0].dist < 1000 ? Math.round(mosques[0].dist) + ' م · ' + mosques[0].name : (mosques[0].dist / 1000).toFixed(1) + ' كم · ' + mosques[0].name)
+      : 'لا مساجد مسجّلة قريبة';
+  } catch (e) {
+    const near = document.getElementById('qb-near');
+    if (near) near.textContent = 'تعذّر جلب المساجد — تحقّق من الاتصال';
+  }
+  if (map && mosques.length) {
+    mosques.slice(0, 12).forEach((m) => L.circleMarker([m.lat, m.lon], { radius: 6, color: '#fff', weight: 2, fillColor: '#2E7D5B', fillOpacity: 1 }).addTo(map));
+  }
+}
 
 async function viewHome() {
   const [q, a] = await Promise.all([loadQuran(), loadAdhkar()]);
@@ -301,7 +392,6 @@ async function viewHome() {
   const times = P.timesFor(now, settings);
   const vod = verseOfDay(q, now);
   const cat = pickDhikrCategory(a, now);
-  const cards = SECTIONS.filter((s) => homeFilter === 'all' || s.tag === homeFilter);
   const term = norm(searchTerm);
 
   const results = term
@@ -319,10 +409,10 @@ async function viewHome() {
     (term
       ? '<div class="section-head"><h2>نتائج البحث</h2><p>' + (results.length ? ar(results.length) + ' نتيجة' : 'لا نتائج') + '</p></div>' +
         '<div class="list">' + results.map((r) => '<a class="item" href="' + r.href + '"><span class="icon-circle ' + (r.ic ? 'ic-' + r.ic : 'ic-green') + '" style="width:40px;height:40px;margin:0"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[r.i] || ICONS.book) + '</svg></span><span style="flex:1"><b style="display:block;font-size:.9rem">' + esc(r.t) + '</b><span class="meta">' + esc(r.d) + '</span></span></a>').join('') + '</div>'
-      : chipsHTML() + prayerCardHTML(next, times) + bannersHTML() +
-        '<div class="section-head"><h2>الأدوات</h2><p>كل ما تحتاجه في مكان واحد</p></div>' +
-        '<div class="grid2">' + cards.map(cardHTML).join('') + '</div>' +
-        statsHTML() + shareCardHTML() +
+      : prayerCardHTML(next, times) + qiblaCardHTML() + statsHTML() +
+        '<div class="section-head"><h2>أدوات المسلم</h2><p>كل ما تحتاجه في مكان واحد</p></div>' +
+        '<div class="grid2">' + SECTIONS.map(cardHTML).join('') + '</div>' +
+        shareCardHTML() +
         '<div class="section-head"><h2>آية اليوم</h2><p>' + esc(surahTitle(vod.surah)) + ' · الآية ' + ar(vod.ayah.n) + '</p></div>' +
         '<div class="reader-card"><div class="verse">' + esc(vod.ayah.t) + '</div>' +
         '<div class="bar" style="margin:10px 0 0"><a class="btn primary" href="#/surah/' + vod.surah.n + '">افتح السورة</a><button class="btn" id="verse-copy">نسخ</button><button class="btn" id="verse-share">مشاركة</button></div></div>' +
@@ -331,6 +421,9 @@ async function viewHome() {
         '<div class="bar" style="margin:0"><a class="btn primary" href="#/dhikr/' + cat.id + '">ابدأ الذكر</a><a class="btn" href="#/adhkar">كل الأذكار</a></div></div>');
 
   wireInstallBar();
+  loadLeaflet().then(() => initQibla());
+  const qb = document.getElementById('qb-open');
+  if (qb) qb.addEventListener('click', () => openQiblaSheet());
 
   const input = document.getElementById('q');
   if (input) {
@@ -340,8 +433,6 @@ async function viewHome() {
       t = setTimeout(() => { searchTerm = input.value; route(); setTimeout(() => { const el = document.getElementById('q'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 30); }, 350);
     });
   }
-  view.querySelectorAll('[data-filter]').forEach((b) => b.addEventListener('click', () => { homeFilter = b.dataset.filter; route(); }));
-
   const cdEl = document.getElementById('cd');
   if (cdEl) {
     const tick = () => { const n2 = P.nextPrayer(settings, new Date()); if (cdEl) cdEl.textContent = P.countdown(n2.at); };
@@ -355,18 +446,59 @@ async function viewHome() {
   }
 }
 
-function chipsHTML() {
-  return '<div class="chips">' + FILTERS.map((f) => '<button class="chip' + (homeFilter === f.id ? ' on' : '') + '" data-filter="' + f.id + '">' + f.label + '</button>').join('') + '</div>';
+let leafletLoading = null;
+function loadLeaflet() {
+  if (window.L) return Promise.resolve();
+  if (leafletLoading) return leafletLoading;
+  leafletLoading = new Promise((resolve) => {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+    document.head.appendChild(css);
+    const s = document.createElement('script');
+    s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    s.onload = () => resolve();
+    s.onerror = () => resolve();
+    document.head.appendChild(s);
+    setTimeout(resolve, 6000);
+  });
+  return leafletLoading;
 }
+
+async function openQiblaSheet() {
+  const city = settings.city || P.CITIES[0];
+  const bearing = Math.round(qiblaBearing(city.lat, city.lon));
+  openSheet('القبلة والمساجد', '<div class="note">من ' + esc(city.name) + ' — اتجاه القبلة ' + bearing + '° من الشمال.</div>' +
+    '<div class="note" id="qb-list-note" style="margin-top:10px">جارٍ تحديد المساجد القريبة…</div>' +
+    '<div class="list" id="qb-list" style="margin-top:10px"></div>' +
+    '<div class="bar" style="margin-top:12px"><a class="btn primary" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + city.lat + ',' + city.lon + '">افتح الخريطة</a></div>');
+  try {
+    const mosques = await fetchMosques(city.lat, city.lon);
+    const note = document.getElementById('qb-list-note');
+    const list = document.getElementById('qb-list');
+    if (!mosques.length) { if (note) note.textContent = 'لا توجد مساجد مسجّلة في دائرة ٤ كم حول موقعك.'; return; }
+    if (note) note.textContent = 'أقرب ' + Math.min(mosques.length, 12) + ' مسجدًا خلال ٤ كم:';
+    if (list) list.innerHTML = mosques.slice(0, 12).map((m) =>
+      '<a class="item" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + m.lat + ',' + m.lon + '">' +
+      '<span style="flex:1"><b style="display:block">' + esc(m.name) + '</b><span class="meta">' +
+      (m.dist < 1000 ? Math.round(m.dist) + ' متر' : (m.dist / 1000).toFixed(1) + ' كم') + '</span></span>' +
+      '<span style="color:var(--gold)">↗</span></a>').join('');
+  } catch (e) {
+    const note = document.getElementById('qb-list-note');
+    if (note) note.textContent = 'تعذّر جلب بيانات المساجد الآن. تحقّق من الاتصال ثم أعد المحاولة.';
+  }
+}
+
 function prayerCardHTML(next, times) {
   const now = new Date();
   const h = P.hijriToday(now).split(' ');
   return '<div class="prayer-card">' +
-    '<div class="prayer-top">' +
-      '<div><div class="prayer-label">الصلاة القادمة</div><div class="prayer-name">' + esc(P.label(next.key)) + (next.tomorrow ? ' غدًا' : '') + '</div>' +
-      '<div class="prayer-time">' + esc(P.fmtTime(next.at)) + '</div></div>' +
-      '<div class="prayer-mid"><div class="countdown" id="cd">—</div><div class="h-day">' + ar(h[0] || '') + '</div><div class="h-mon">' + esc(h.slice(1).join(' ')) + '</div></div>' +
+    '<div class="pc-top">' +
+      '<div class="pc-side"><div class="pc-lbl">الصلاة القادمة</div><div class="pc-name">' + esc(P.label(next.key)) + (next.tomorrow ? ' غدًا' : '') + '</div>' +
+        '<div class="pc-time">' + esc(P.fmtTime(next.at)) + '</div></div>' +
+      '<div class="pc-mid"><div class="pc-day">' + ar(h[0] || '') + '</div><div class="pc-mon">' + esc(h.slice(1).join(' ')) + '</div></div>' +
+      '<div class="pc-side pc-left"><div class="pc-lbl">بعد</div><div class="countdown" id="cd">—</div></div>' +
     '</div>' +
+    '<div class="pc-progress"><span></span><i></i></div>' +
     '<div class="pills">' + P.PRAYER_ORDER.map((k) => '<div class="pill' + (k === next.key && !next.tomorrow ? ' next' : '') + '"><span class="p-name">' + esc(P.label(k)) + '</span><span class="p-time">' + esc(P.fmtTime(times[k]).replace(' م', '').replace(' ص', '')) + '</span></div>').join('') + '</div>' +
     '<div class="prayer-loc"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>' + esc(settings.city.name) +
     '<a href="#/prayer" style="margin-inline-start:auto;color:var(--gold);text-decoration:none;font-weight:700">كل الأوقات ‹</a></div>' +
@@ -389,15 +521,16 @@ function statsHTML() {
   const days = [];
   for (let i = 6; i >= 0; i--) {
     const d = new Date(now.getTime() - i * 86400000);
-    const rec = state.prayers[P.todayKey(d)] || {};
-    const n = P.FARD_ORDER.filter((k) => rec[k]).length;
-    days.push({ n, lbl: new Intl.DateTimeFormat('ar-EG', { weekday: 'narrow' }).format(d) });
+    const key = P.todayKey(d);
+    const pages = (state.readLog || {})[key] || 0;
+    days.push({ pages, lbl: new Intl.DateTimeFormat('ar-EG', { weekday: 'narrow' }).format(d) });
   }
-  const total = days.reduce((s, d) => s + d.n, 0);
-  return '<div class="section-head"><h2>إحصائياتك</h2><p>صلواتك في آخر سبعة أيام</p></div>' +
-    '<div class="stats"><div class="stats-top"><div><div class="stats-num">' + ar(total) + '</div><div class="note">من ' + ar(35) + ' صلاة</div></div>' +
+  const totalPages = days.reduce((s, d) => s + d.pages, 0);
+  const max = Math.max(1, ...days.map((d) => d.pages));
+  return '<div class="section-head"><h2>الإحصائيات</h2><p>قراءتك يومًا بيوم</p></div>' +
+    '<div class="stats"><div class="stats-top"><div><div class="stats-num">' + ar(totalPages) + '</div><div class="note">صفحة في آخر سبعة أيام</div></div>' +
     '<a href="#/track" class="note" style="color:var(--gold);text-decoration:none;font-weight:700">التفاصيل ‹</a></div>' +
-    '<div class="chart">' + days.map((d) => '<div class="col"><div class="bar' + (d.n > 0 ? ' on' : '') + '" style="height:' + Math.max(4, (d.n / 5) * 100) + '%"></div><span class="lbl">' + esc(d.lbl) + '</span></div>').join('') + '</div></div>';
+    '<div class="chart">' + days.map((d) => '<div class="col"><div class="bar' + (d.pages > 0 ? ' on' : '') + '" style="height:' + Math.max(4, (d.pages / max) * 100) + '%"></div><span class="lbl">' + esc(d.lbl) + '</span></div>').join('') + '</div></div>';
 }
 function shareCardHTML() {
   return '<div class="banner b-maroon" style="margin-top:16px"><span class="blob b1"></span><span class="blob b2"></span>' +
@@ -1197,7 +1330,14 @@ async function viewPage(pageNo) {
   if (!ayahs) { view.innerHTML = '<div class="card"><h3>الصفحة غير موجودة</h3><a class="btn primary" href="#/quran">قائمة السور</a></div>'; return; }
   const head = ayahs[0];
   const juz = head.j, hizb = head.h;
-  if (!state.lastRead || state.lastRead.page !== p) { state.lastRead = { page: p, surah: head.s, ayah: head.n, at: Date.now() }; await saveState(); }
+  state.readLog = state.readLog || {};
+  const rk = P.todayKey();
+  if (!state.readLog[rk]) state.readLog[rk] = 0;
+  if (!state.lastRead || state.lastRead.page !== p) {
+    state.lastRead = { page: p, surah: head.s, ayah: head.n, at: Date.now() };
+    state.readLog[rk] = (state.readLog[rk] || 0) + 1;
+    await saveState();
+  }
 
   let body = '';
   for (const a of ayahs) {
@@ -1236,7 +1376,8 @@ async function viewPage(pageNo) {
   });
 
   document.getElementById('mushaf').addEventListener('click', (ev) => {
-    const el = ev.target.closest('.ay'); if (!el) return;
+    const el = ev.target.closest('.ay');
+    if (!el) { document.body.classList.toggle('zen'); return; }
     const surah = q.surahs.find((x) => x.n === +el.dataset.s);
     const ayah = surah && surah.ayahs.find((x) => x.n === +el.dataset.a);
     if (ayah) ayahSheet(surah, ayah);
