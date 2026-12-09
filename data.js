@@ -15,7 +15,7 @@ async function loadQuranParts() {
     for (let i = 1; i <= QURAN_PARTS; i++) {
         const res = await fetch('q' + i + '.txt', { cache: 'force-cache' });
         if (!res.ok) throw new Error('q' + i + '.txt ' + res.status);
-        parts.push(await res.text());
+        parts.push(new TextDecoder('utf-8').decode(await res.arrayBuffer()));
     }
     return JSON.parse(parts.join(''));
 }
