@@ -206,6 +206,8 @@ input[type="search"], input[type="number"], input[type="text"], select, textarea
   background: var(--card); color: var(--ink); font: inherit; font-size: .92rem;
 }
 input[type="range"] { width: 100%; accent-color: var(--gold); }
+.search input[type="search"] { background: transparent; border: 0; padding: 0; border-radius: 0; }
+.search svg { flex: 0 0 auto; }
 label.field { display: block; margin-bottom: 14px; }
 label.field > span { display: block; font-size: .8rem; color: var(--ink-2); margin-bottom: 6px; }
 
