@@ -10,15 +10,30 @@ async function fetchJSON(url) {
 
 export const QURAN_PARTS = 7;
 
-async function loadQuranParts() {
+async function fetchParts(opts) {
     const parts = [];
     for (let i = 1; i <= QURAN_PARTS; i++) {
-        const res = await fetch('q' + i + '.txt', { cache: 'force-cache' });
+        const res = await fetch('q' + i + '.txt', opts);
         if (!res.ok) throw new Error('q' + i + '.txt ' + res.status);
         parts.push(new TextDecoder('utf-8').decode(await res.arrayBuffer()));
     }
     // بعض المحررات تضيف أسطرًا جديدة داخل الملف؛ النص الأصلي بلا أسطر
-    return JSON.parse(parts.join('').replace(/[\r\n]+/g, ''));
+    return parts.join('').replace(/[\r\n]+/g, '');
+}
+
+async function loadQuranParts() {
+    let text;
+    try {
+        text = await fetchParts({ cache: 'force-cache' });
+    } catch (e) {
+        text = await fetchParts({ cache: 'no-store' });
+    }
+    try {
+        return JSON.parse(text);
+    } catch (e) {
+        // نسخة مخبأة ناقصة عند أول فتح؛ نعيد الجلب كاملًا من الشبكة
+        return JSON.parse(await fetchParts({ cache: 'no-store' }));
+    }
 }
 
 export function loadQuran() {
