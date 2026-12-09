@@ -5,6 +5,7 @@ name: data
 #    لطباعة المصحف الشريف عبر scripts/gen_mushaf.py
 #  - ملفات الحديث (hadith-nawawi / bukhari / muslim) عبر scripts/gen_hadith.py
 #  - أسماء الله الحسنى (asmaa.json) عبر scripts/gen_asmaa.py
+#  - قصص الأنبياء من «قصص الأنبياء» لابن كثير عبر scripts/gen_stories.py
 
 on:
   workflow_dispatch:
@@ -15,6 +16,7 @@ on:
       - 'scripts/gen_mushaf.py'
       - 'scripts/gen_hadith.py'
       - 'scripts/gen_asmaa.py'
+      - 'scripts/gen_stories.py'
 
 permissions:
   contents: write
@@ -34,14 +36,17 @@ jobs:
       - name: Generate asmaa data
         run: python3 scripts/gen_asmaa.py
 
+      - name: Generate stories data
+        run: python3 scripts/gen_stories.py
+
       - name: Commit data files
         run: |
           git config user.name "alhaleem-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add quran-*.json hadith-*.json asmaa.json
+          git add quran-*.json hadith-*.json asmaa.json stories.json
           if git diff --cached --quiet; then
             echo "no changes"
           else
-            git commit -m "generated data: mushaf, hadith, asmaa [skip ci]"
+            git commit -m "generated data: mushaf, hadith, asmaa, stories [skip ci]"
             git push
           fi
