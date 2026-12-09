@@ -5,8 +5,8 @@ import * as P from './prayer.js';
 let TAFSIRS = [];
 let tafsirCache = new Map();
 
-const VERSION = '2.6.1';
-const BUILD = '2026-12-09 · 18:05';
+const VERSION = '2.7.0';
+const BUILD = '2026-12-09 · 18:12';
 const STAGE = 'المرحلة الأولى';
 
 const view = document.getElementById('view');
@@ -291,16 +291,21 @@ function wireInstallBar() {
 
 /* ---------- الرئيسية ---------- */
 const SECTIONS = [
-  { t: 'المصحف', d: '١١٤ سورة كاملة', href: '#/quran', ic: 'green', i: 'book', tag: 'quran', words: 'القرآن المصحف سورة قراءة' },
-  { t: 'الأذكار', d: 'حصن المسلم · ١٣٢ بابًا', href: '#/adhkar', ic: 'blue', i: 'beads', tag: 'dhikr', words: 'ذكر أذكار دعاء صباح مساء' },
-  { t: 'مواقيت الصلاة', d: 'حساب على جهازك', href: '#/prayer', ic: 'orange', i: 'clock', tag: 'prayer', words: 'صلاة وقت مواقيت أذان' },
-  { t: 'جدول المواقيت الشهري', d: 'الشهر كاملًا', href: '#/month', ic: 'yellow', i: 'calendar', tag: 'prayer', words: 'جدول شهر تقويم' },
-  { t: 'المسبحة', d: 'عدّاد التسبيح', href: '#/tasbih', ic: 'purple', i: 'beads', tag: 'dhikr', words: 'سبحة تسبيح عدّاد' },
-  { t: 'متابعة العبادات', d: 'صلوات وأذكار يومية', href: '#/track', ic: 'pink', i: 'check', tag: 'track', words: 'متابعة صلوات ورد' },
-  { t: 'المحفوظات', d: 'آيات حفظتها', href: '#/bookmarks', ic: 'yellow', i: 'bookmark', tag: 'quran', words: 'محفوظات علامات' },
-  { t: 'المناسبات الإسلامية', d: 'التقويم الهجري', href: '#/events', ic: 'green', i: 'star', tag: 'prayer', words: 'مناسبات هجري رمضان عيد' },
-  { t: 'الزكاة', d: 'احسب زكاة مالك', href: '#/zakat', ic: 'green', i: 'coin', tag: 'prayer', words: 'زكاة مال حساب' },
-  { t: 'انشر الأجر', d: 'شارك التطبيق', href: '#/share', ic: 'orange', i: 'share', tag: 'track', words: 'مشاركة نشر أجر' },
+  { t: 'المصحف', d: '١١٤ سورة كاملة', href: '#/quran', ic: 'green', i: 'book', g: 'quran', words: 'القرآن المصحف سورة قراءة' },
+  { t: 'المحفوظات', d: 'آيات حفظتها', href: '#/bookmarks', ic: 'yellow', i: 'bookmark', g: 'quran', words: 'محفوظات علامات' },
+  { t: 'الأذكار', d: 'حصن المسلم · ١٣٢ بابًا', href: '#/adhkar', ic: 'blue', i: 'beads', g: 'worship', words: 'ذكر أذكار دعاء صباح مساء' },
+  { t: 'المسبحة', d: 'عدّاد التسبيح', href: '#/tasbih', ic: 'purple', i: 'beads', g: 'worship', words: 'سبحة تسبيح عدّاد' },
+  { t: 'متابعة العبادات', d: 'صلوات وأذكار يومية', href: '#/track', ic: 'pink', i: 'check', g: 'worship', words: 'متابعة صلوات ورد' },
+  { t: 'الزكاة', d: 'احسب زكاة مالك', href: '#/zakat', ic: 'green', i: 'coin', g: 'worship', words: 'زكاة مال حساب' },
+  { t: 'مواقيت الصلاة', d: 'حساب على جهازك', href: '#/prayer', ic: 'orange', i: 'clock', g: 'salah', words: 'صلاة وقت مواقيت أذان' },
+  { t: 'جدول المواقيت الشهري', d: 'الشهر كاملًا', href: '#/month', ic: 'yellow', i: 'calendar', g: 'salah', words: 'جدول شهر تقويم' },
+  { t: 'المناسبات الإسلامية', d: 'التقويم الهجري', href: '#/events', ic: 'green', i: 'star', g: 'salah', words: 'مناسبات هجري رمضان عيد' },
+];
+
+const SECT_GROUPS = [
+  { id: 'quran', t: 'القرآن', d: 'المصحف وما حفظته منه' },
+  { id: 'worship', t: 'الذكر والعبادات', d: 'أذكار ومسبحة ومتابعة وزكاة' },
+  { id: 'salah', t: 'الصلاة والمواقيت', d: 'مواقيت وجدول ومناسبات' },
 ];
 
 function qiblaBearing(lat, lon) {
@@ -427,7 +432,12 @@ async function viewHome() {
         '<div class="list">' + results.map((r) => '<a class="item" href="' + r.href + '"><span class="icon-circle ' + (r.ic ? 'ic-' + r.ic : 'ic-green') + '" style="width:40px;height:40px;margin:0"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[r.i] || ICONS.book) + '</svg></span><span style="flex:1"><b style="display:block;font-size:.9rem">' + esc(r.t) + '</b><span class="meta">' + esc(r.d) + '</span></span></a>').join('') + '</div>'
       : prayerCardHTML(next, times) + qiblaCardHTML() + statsHTML() +
         '<div class="section-head"><h2>أدوات المسلم</h2><p>كل ما تحتاجه في مكان واحد</p></div>' +
-        '<div class="grid2">' + SECTIONS.map(cardHTML).join('') + '</div>' +
+        SECT_GROUPS.map((g) => {
+          const items = SECTIONS.filter((s) => s.g === g.id);
+          if (!items.length) return '';
+          return '<div class="section-head grp"><h2>' + g.t + '</h2><p>' + g.d + '</p></div>' +
+            '<div class="grid2">' + items.map(cardHTML).join('') + '</div>';
+        }).join('') +
         shareCardHTML() +
         '<div class="section-head"><h2>آية اليوم</h2><p>' + esc(surahTitle(vod.surah)) + ' · الآية ' + ar(vod.ayah.n) + '</p></div>' +
         '<div class="reader-card"><div class="verse">' + esc(vod.ayah.t) + '</div>' +
